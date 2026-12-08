@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>피자가게에서 일하기 | 3반 수학 게임</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5.0.0/700.css">
+<style>
+  :root{--brown:#7a4a26;--brown2:#5b341a;--wood:#a8693a;--silver:#c9ced6;--steel:#9aa3ae;--dark:#2b2f36;
+        --paper:#fffdf7;--ink:#1f2433;--red:#d7322b;--green:#21a35b;--yellow:#f4c21c;--navy:#1f2a4d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:12px;
+       background:#3b2414;background-image:linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px);background-size:40px 40px}
+  .hand{font-family:"Gaegu",Pretendard,sans-serif;font-weight:700}
+  #game{width:100%;max-width:1000px;min-height:660px;background:var(--paper);border:4px solid var(--ink);border-radius:18px;overflow:hidden;position:relative;box-shadow:0 10px 0 #1a0f08}
+  .screen{display:none;min-height:660px;flex-direction:column;position:relative}
+  .screen.on{display:flex}
+  button{font-family:inherit;cursor:pointer;border:none;color:var(--ink)}
+  .box-btn{background:#fff;border:3px solid var(--ink);border-radius:6px;padding:8px 22px;font-size:26px;transition:transform .08s,background .15s}
+  .box-btn:hover{background:#fff4d6}
+  .box-btn:active{transform:scale(.96)}
+
+  /* 1. 시작 화면 */
+  #s-start{align-items:center;justify-content:center;background:#f5efe4}
+  .start-pizza{position:absolute;inset:0;margin:auto;width:min(600px,92%);height:auto;top:0;bottom:0}
+  .start-ui{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px}
+  .start-title{background:rgba(255,255,255,.92);border:4px solid var(--ink);padding:10px 26px;font-size:clamp(38px,6vw,56px);line-height:1}
+  .start-main{font-size:40px;padding:6px 34px;background:rgba(255,255,255,.92)}
+  .start-sub{font-size:24px;padding:4px 18px;background:rgba(255,255,255,.92)}
+  .setting-btn{position:absolute;left:0;top:0;border:3px solid var(--ink);border-width:0 3px 3px 0;background:#fff;font-size:24px;padding:4px 16px;z-index:2}
+  .modal{position:absolute;inset:0;background:rgba(20,12,6,.55);display:none;align-items:center;justify-content:center;z-index:20}
+  .modal.on{display:flex}
+  .modal-card{background:#fff;border:4px solid var(--ink);border-radius:12px;padding:24px 28px;min-width:300px;text-align:center}
+  .modal-card h3{font-size:30px;margin-bottom:6px}
+  .speed{display:flex;gap:8px;justify-content:center;margin:16px 0}
+  .speed button{border:3px solid var(--ink);border-radius:8px;padding:8px 14px;font-size:20px;background:#fff}
+  .speed button.on{background:var(--yellow)}
+  .preview{min-height:30px;font-size:22px;border:2px dashed #bbb;border-radius:8px;padding:8px;margin-bottom:14px}
+
+  /* 2. 규칙 */
+  #s-rules{background:#fff}
+  .rule-grid{display:grid;grid-template-columns:1fr 1fr;flex:1;border-bottom:3px solid var(--ink)}
+  .rule-grid div{border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:28px 30px;font-size:clamp(28px,4vw,40px);position:relative;line-height:1.35}
+  .rule-grid div:nth-child(2n){border-right:none}
+  .rule-grid div:nth-child(n+3){border-bottom:none}
+  .rule-grid b{position:absolute;left:0;top:0;border:3px solid var(--ink);border-width:0 3px 3px 0;padding:0 10px;font-size:22px}
+  .rule-foot{display:flex;justify-content:center;align-items:center;padding:16px;gap:20px;font-size:16px;color:#6a6a6a}
+
+  /* 공통 HUD */
+  .hud{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--dark);color:#fff;font-weight:800;font-size:16px}
+  .hud .rep{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .repbar{width:160px;height:14px;background:#555;border-radius:99px;overflow:hidden;border:2px solid #fff}
+  .repbar i{display:block;height:100%;background:var(--red);transition:width .8s}
+
+  /* 3. 토핑(문제) 화면 */
+  .bins{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:4px solid var(--ink);background:#fff}
+  .bin{position:relative;aspect-ratio:1/0.6;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);display:flex;align-items:flex-start;justify-content:center;padding-top:4px;font-size:clamp(14px,2vw,20px);overflow:hidden;background:#fff;cursor:default}
+  .bin:nth-child(6n){border-right:none}
+  .bin:nth-child(n+7){border-bottom:none}
+  .bin .lbl{position:relative;z-index:1;background:rgba(255,255,255,.85);padding:0 4px;border-radius:4px}
+  .bin svg{position:absolute;inset:0;width:100%;height:100%}
+  .bin.pick{cursor:pointer}
+  .bin.pick:hover{outline:4px solid var(--yellow);outline-offset:-4px}
+  .bin.dim{opacity:.55}
+  .card{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#fffbe6;border:2.5px solid var(--ink);border-radius:6px;padding:3px 8px;font-size:clamp(12px,1.6vw,17px);font-weight:800;z-index:2;white-space:nowrap;box-shadow:2px 2px 0 var(--ink);font-family:Pretendard,sans-serif}
+  .card .tag{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;font-size:11px;padding:0 5px;margin-right:4px;vertical-align:middle}
+  .work{display:grid;grid-template-columns:minmax(260px,1.1fr) 1fr 120px;gap:14px;flex:1;padding:12px 14px}
+  @media (max-width:760px){.work{grid-template-columns:1fr 1fr}.trash-wrap{grid-column:1/-1}}
+  .qpanel{border:3px solid var(--ink);border-radius:6px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .qpanel .qh{font-size:26px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+  .qpanel .qt{font-size:18px;font-weight:800;line-height:1.5}
+  .qpanel .fig svg{width:100%;max-height:180px}
+  .center-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  .pizza-slot svg{width:min(200px,100%);height:auto}
+  .order{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-size:20px;min-height:58px;position:relative;width:100%}
+  .trash-wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
+  .trash{border:3px solid var(--ink);border-radius:4px 4px 10px 10px;width:90px;height:115px;background:linear-gradient(90deg,#aeb5bf,#e3e7ec,#aeb5bf);display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1.1;text-align:center;position:relative}
+  .trash::before{content:"";position:absolute;top:-14px;left:-8px;right:-8px;height:12px;background:#8f97a3;border:3px solid var(--ink);border-radius:4px}
+  .trash:disabled{opacity:.45;cursor:not-allowed}
+  .msg{font-size:18px;font-weight:800;min-height:26px;text-align:center}
+  .msg.bad{color:var(--red)} .msg.good{color:var(--green)}
+  .next-btn{background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:10px;padding:10px 20px;font-size:20px;font-weight:800;box-shadow:3px 3px 0 var(--ink)}
+  .next-btn[disabled]{opacity:.4;cursor:not-allowed}
+
+  /* 4. 굽기 화면 */
+  .ovens{display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:#b9bfc8;border-bottom:4px solid var(--ink)}
+  .oven{border-right:3px solid var(--ink);padding:10px 10px 0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:background .15s}
+  .oven:last-child{border-right:none}
+  .oven:hover{background:#ccd2da}
+  .oven .face{width:84px;height:64px;border:3px solid var(--ink);border-radius:50% 50% 8px 8px;background:#e9ecf0;position:relative;display:flex;align-items:center;justify-content:center;gap:10px}
+  .oven .face i{width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--ink)}
+  .oven .temp{font-size:22px}
+  .oven .ans{background:#fff;border:3px solid var(--ink);border-radius:8px;padding:6px 10px;font-size:18px;font-weight:800;min-width:120px;text-align:center;margin-bottom:6px;font-family:Pretendard,sans-serif}
+  .oven .num{font-size:15px;font-weight:800;color:#4b5260}
+  .flames{grid-column:1/-1;display:flex;justify-content:space-around;background:#fff;border-top:3px solid var(--ink);padding:6px 0;font-size:26px}
+  .flames span{display:inline-block;animation:flick .5s infinite alternate}
+  .flames span:nth-child(2n){animation-delay:.25s}
+  @keyframes flick{from{transform:scaleY(.85)}to{transform:scaleY(1.1)}}
+  .ovens.baking .flames span{font-size:34px}
+  .oven.chosen{background:#ffd9a8}
+
+  /* 5. 완성 화면 */
+  #s-done{align-items:center;justify-content:center;background:#fff}
+  .board-wrap svg{width:min(380px,80vw);height:auto}
+  .done-text{font-size:clamp(56px,9vw,84px);line-height:1;margin-top:-30px;position:relative}
+  .deliver{position:absolute;right:0;top:0;border:3px solid var(--ink);border-width:0 0 3px 3px;background:#fff;font-size:26px;padding:6px 18px}
+  .deliver:hover{background:#fff4d6}
+
+  /* 6. 결과 화면 */
+  #s-counter{background:#fff}
+  .counter-scene{flex:1;position:relative;min-height:520px}
+  .counter-scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .money{position:absolute;right:16%;top:14%;font-size:clamp(48px,8vw,76px);color:var(--green);opacity:0}
+  .money.show{animation:up 1.4s forwards}
+  .money.bad{color:var(--red)}
+  @keyframes up{0%{opacity:0;transform:translateY(20px)}30%{opacity:1}100%{opacity:1;transform:translateY(-10px)}}
+  .say{position:absolute;left:30%;top:6%;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 16px;font-size:24px;max-width:38%}
+  .say::before{content:"";position:absolute;left:-16px;top:24px;border:8px solid transparent;border-right-color:var(--ink)}
+  .rep-corner{position:absolute;right:16px;bottom:16px;display:flex;align-items:flex-end;gap:8px;color:#fff}
+  .rep-corner .lab{font-size:22px}
+  .rep-v{width:34px;height:110px;background:#5a321a;border:3px solid #fff;border-radius:4px;display:flex;align-items:flex-end;overflow:hidden}
+  .rep-v i{display:block;width:100%;background:var(--red);transition:height 1s}
+  .counter-next{position:absolute;left:16px;bottom:16px}
+
+  /* 최종 / 끝내기 */
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;flex:1;text-align:center;padding:24px}
+  .big{font-size:clamp(56px,9vw,90px);line-height:1}
+  .stat-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .stat{border:3px solid var(--ink);border-radius:10px;padding:10px 18px;font-size:20px;font-weight:800;background:#fff}
+  .stat b{color:var(--red);font-size:26px}
+
+  /* 수식 */
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+  .frac>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+  .rad{border-top:2px solid currentColor;padding:0 1px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <!-- 1. 시작 화면 -->
+  <section class="screen on" id="s-start">
+    <button class="setting-btn hand" onclick="openSetting()">설정</button>
+    <svg class="start-pizza" id="startPizza" viewBox="0 0 400 400"></svg>
+    <div class="start-ui">
+      <div class="start-title hand">피자가게에서 일하기</div>
+      <button class="box-btn hand start-main" onclick="show('s-rules')">시작하기</button>
+      <button class="box-btn hand start-sub" onclick="quitGame()">끝내기</button>
+    </div>
+    <div class="modal" id="setting">
+      <div class="modal-card">
+        <h3 class="hand">설정</h3>
+        <div style="font-size:16px;font-weight:700">텍스트 속도</div>
+        <div class="speed" id="speedBtns">
+          <button data-s="70">느리게</button><button data-s="35" class="on">보통</button><button data-s="12">빠르게</button><button data-s="0">바로</button>
+        </div>
+        <div class="preview hand" id="speedPreview"></div>
+        <button class="box-btn hand" onclick="closeSetting()">확인</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 규칙 안내 -->
+  <section class="screen" id="s-rules">
+    <div class="rule-grid hand">
+      <div><b>1</b>손님의 주문을<br>받는다.</div>
+      <div><b>2</b>알맞는 토핑을<br>골라 넣는다.</div>
+      <div><b>3</b>알맞는 온도로<br>피자를 굽는다.</div>
+      <div><b>4</b>손님에게 피자를<br>건네면 평판이 오른다.</div>
+    </div>
+    <div class="rule-foot">
+      <span>📝 문제의 정답 카드가 붙은 토핑·오븐을 고르세요. 잘못 넣은 토핑은 쓰레기통에!</span>
+      <button class="box-btn hand" style="font-size:30px" onclick="startGame()">시작</button>
+    </div>
+  </section>
+
+  <!-- 3. 토핑 화면 -->
+  <section class="screen" id="s-topping">
+    <div class="hud"><span id="hudCust"></span><span>💵 <span id="hudMoney">0</span>$</span>
+      <span class="rep">평판 <span class="repbar"><i id="hudRep"></i></span></span></div>
+    <div class="bins" id="bins"></div>
+    <div class="work">
+      <div class="qpanel"><div class="qh hand" id="tQh">문제</div><div class="qt" id="tQt"></div><div class="fig" id="tFig"></div></div>
+      <div class="center-col">
+        <div class="order hand" id="orderText"></div>
+        <div class="pizza-slot" id="tPizza"></div>
+        <div class="msg" id="tMsg"></div>
+        <button class="next-btn" id="toOven" onclick="goOven()" disabled>오븐으로 ▶</button>
+      </div>
+      <div class="trash-wrap">
+        <button class="trash hand" id="trashBtn" onclick="trash()" disabled>쓰레<br>기통</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 굽기 화면 -->
+  <section class="screen" id="s-oven">
+    <div class="hud"><span id="hudCust2"></span><span>💵 <span id="hudMoney2">0</span>$</span>
+      <span class="rep">평판 <span class="repbar"><i id="hudRep2"></i></span></span></div>
+    <div class="ovens" id="ovens"></div>
+    <div class="work" style="grid-template-columns:minmax(260px,1.1fr) 1fr">
+      <div class="qpanel"><div class="qh hand" id="oQh">문제</div><div class="qt" id="oQt"></div><div class="fig" id="oFig"></div></div>
+      <div class="center-col">
+        <div class="order hand" id="ovenText"></div>
+        <div class="pizza-slot" id="oPizza"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 완성 화면 -->
+  <section class="screen" id="s-done">
+    <button class="deliver hand" onclick="deliver()">손님에게 건네기</button>
+    <div class="board-wrap" id="donePizza"></div>
+    <div class="done-text hand" id="doneText">피자가 완성됐어!</div>
+  </section>
+
+  <!-- 6. 결과(카운터) 화면 -->
+  <section class="screen" id="s-counter">
+    <div class="counter-scene">
+      <svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" id="counterSvg"></svg>
+      <div class="say hand" id="custSay"></div>
+      <div class="money hand" id="money"></div>
+      <div class="rep-corner hand"><span class="lab">평판</span><div class="rep-v"><i id="repV"></i></div></div>
+      <button class="box-btn hand counter-next" id="nextCust" onclick="nextCustomer()">다음 손님 ▶</button>
+    </div>
+  </section>
+
+  <!-- 영업 종료 -->
+  <section class="screen" id="s-final">
+    <div class="center">
+      <div style="font-size:70px" id="finalEmoji"></div>
+      <div class="big hand" id="finalTitle"></div>
+      <div class="hand" style="font-size:26px" id="finalMsg"></div>
+      <div class="stat-row" id="finalStats"></div>
+      <div style="display:flex;gap:12px"><button class="box-btn hand" onclick="startGame()">다시 하기</button><button class="box-btn hand" onclick="show('s-start')">처음으로</button></div>
+    </div>
+  </section>
+
+  <!-- 끝내기 -->
+  <section class="screen" id="s-quit">
+    <div class="center">
+      <div style="font-size:70px">🔒</div>
+      <div class="big hand">오늘은 문을 닫았어요</div>
+      <div class="hand" style="font-size:24px">이 창을 닫거나 브라우저의 뒤로 가기를 눌러 주세요.</div>
+      <button class="box-btn hand" onclick="show('s-start')">다시 열기</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* =========================================================
+   토핑
+   ========================================================= */
+const TOPS = {
+  pepperoni:{name:"페퍼로니", bg:"#fbe3e1"}, mushroom:{name:"버섯", bg:"#f3ebe0"}, olive:{name:"올리브", bg:"#eceeea"},
+  pepper:{name:"피망", bg:"#e6f5e6"}, cheese:{name:"치즈", bg:"#fff6cf"}, sauce:{name:"토마토 소스", bg:"#ffd9d4"},
+  sausage:{name:"소세지", bg:"#f5e3d6"}, ham:{name:"햄", bg:"#ffe6ee"}, bacon:{name:"베이컨", bg:"#f8e0d8"},
+  pineapple:{name:"파인애플", bg:"#fff4c2"}, garlic:{name:"마늘", bg:"#f7f5ef"}, pepper2:{name:"할라피뇨", bg:"#e3f1dc"}
+};
+const BIN_ORDER = ["pepperoni","mushroom","olive","pepper","cheese","sauce","sausage","ham","bacon","pineapple","garlic","pepper2"];
+
+// 토핑 하나 그리기 (피자 위, 통 안 모두 사용)
+function topShape(id, x, y, s=1, rot=0){
+  const g = (inner)=>`<g transform="translate(${x},${y}) rotate(${rot}) scale(${s})">${inner}</g>`;
+  switch(id){
+    case "pepperoni": return g(`<circle r="11" fill="#c8241f" stroke="#8e1511" stroke-width="2"/><circle cx="-3" cy="-3" r="2" fill="#8e1511"/><circle cx="4" cy="3" r="2" fill="#8e1511"/>`);
+    case "mushroom": return g(`<path d="M-10 0 a10 9 0 0 1 20 0 z" fill="#c9a27a" stroke="#7a5534" stroke-width="2"/><rect x="-3" y="0" width="6" height="8" rx="2" fill="#efe1cc" stroke="#7a5534" stroke-width="1.5"/>`);
+    case "olive": return g(`<circle r="6" fill="none" stroke="#1f1f1f" stroke-width="4"/>`);
+    case "pepper": return g(`<circle r="8" fill="none" stroke="#2f9e44" stroke-width="4"/>`);
+    case "pepper2": return g(`<circle r="6" fill="#7cc243" stroke="#3d7a1c" stroke-width="2"/><circle r="2" fill="#f4f0d0"/>`);
+    case "cheese": return g(`<circle r="11" fill="#f6c21c" opacity=".9"/>`);
+    case "sauce": return g(`<circle r="10" fill="#d7322b" opacity=".85"/>`);
+    case "sausage": return g(`<ellipse rx="9" ry="7" fill="#9a5a34" stroke="#5c3118" stroke-width="2"/><circle cx="-2" cy="-1" r="1.5" fill="#5c3118"/>`);
+    case "ham": return g(`<rect x="-8" y="-8" width="16" height="16" rx="2" fill="#f29bb3" stroke="#c45d7d" stroke-width="2"/>`);
+    case "bacon": return g(`<path d="M-14 0 q4 -7 8 0 t8 0 t8 0 t6 0" fill="none" stroke="#b5553c" stroke-width="6" stroke-linecap="round"/><path d="M-14 0 q4 -7 8 0 t8 0 t8 0 t6 0" fill="none" stroke="#f3c7b4" stroke-width="2"/>`);
+    case "pineapple": return g(`<path d="M0 -10 L10 8 L-10 8 Z" fill="#f6d84a" stroke="#c9a400" stroke-width="2"/>`);
+    case "garlic": return g(`<ellipse rx="5" ry="7" fill="#fbf8ee" stroke="#b9b29c" stroke-width="2"/>`);
+  }
+  return "";
+}
+function binSVG(id){
+  let s = `<svg viewBox="0 0 100 82" preserveAspectRatio="none">`, seed = id.length*7;
+  for (let i=0;i<9;i++){ seed=(seed*37+11)%97; const x=12+(i%3)*38+(seed%10)-5, y=30+Math.floor(i/3)*20+(seed%7)-3; s+=topShape(id,x,y,.75,seed*11); }
+  return s+`</svg>`;
+}
+
+/* 피자 그리기 */
+const SPOTS = [[0,-60],[52,-30],[52,30],[0,62],[-52,30],[-52,-30],[0,0],[28,-6],[-28,8],[14,34],[-16,-34],[30,52],[-34,-58],[60,4],[-62,0]];
+function pizzaSVG(st){ // st: {tops:[], baked: null|'good'|'burnt'|'raw', board:false}
+  let s = `<svg viewBox="-130 -130 260 260" xmlns="http://www.w3.org/2000/svg">`;
+  if (st.board) s += `<circle r="128" fill="#8b5a2b"/><circle r="128" fill="none" stroke="#6d4320" stroke-width="4"/>`;
+  const crust = st.baked==="burnt" ? "#5a3a1e" : st.baked==="raw" ? "#f6e6c2" : st.baked ? "#e2a34f" : "#f3d28f";
+  const sauce = st.baked==="burnt" ? "#6e2a18" : "#d7322b";
+  s += `<circle r="${st.board?96:118}" fill="${crust}" stroke="#2a2140" stroke-width="3"/>`;
+  const r = st.board?80:100;
+  s += `<circle r="${r}" fill="${sauce}"/>`;
+  s += [[-30,-30],[30,-25],[0,20],[-35,35],[38,38],[5,-60],[-62,0],[62,4]].map(([x,y])=>`<circle cx="${x*r/100}" cy="${y*r/100}" r="${22*r/100}" fill="${st.baked==="burnt"?"#7a5a20":"#f6c21c"}" opacity=".9"/>`).join("");
+  (st.tops||[]).forEach((t,k)=>{
+    SPOTS.forEach(([x,y],i)=>{ if ((i+k)%2===0 || st.tops.length===1) s += topShape(t, x*r/100+(k*6), y*r/100+(k*5), st.board?1:1.15, i*40+k*20); });
+  });
+  if (st.baked==="burnt") s += `<circle r="${r}" fill="#000" opacity=".35"/><text y="8" text-anchor="middle" font-size="26">💨</text>`;
+  return s + `</svg>`;
+}
+
+/* 수식 표기 도우미 */
+const F = (a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const R = n=>`√<span class="rad">${n}</span>`;
+
+/* =========================================================
+   문제 그림 (SVG) — 학생 기획서의 정답이 나오도록 설계
+   ========================================================= */
+const INK="#1f2433", RED="#d7322b", BLUE="#2f55c7";
+const T=(x,y,t,c=INK,sz=15,an="middle")=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" fill="${c}" text-anchor="${an}" font-family="Pretendard,sans-serif">${t}</text>`;
+const P=(pts,fill="#f4f6ff")=>`<polygon points="${pts.map(p=>p.join(",")).join(" ")}" fill="${fill}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+const SQ=(x,y,dx,dy)=>`<path d="M${x+dx} ${y} L${x+dx} ${y+dy} L${x} ${y+dy}" fill="none" stroke="${INK}" stroke-width="1.8"/>`;
+function ARC(cx,cy,r,a1,a2,c=RED){const p=a=>[cx+r*Math.cos(a*Math.PI/180),cy-r*Math.sin(a*Math.PI/180)];const[x1,y1]=p(a1),[x2,y2]=p(a2);return `<path d="M${x1} ${y1} A${r} ${r} 0 0 0 ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="2"/>`;}
+const W=(inner,vb="0 0 300 200")=>`<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+
+const FIG = {
+  // 1번: ∠C=90°, AB=2, AC=1, BC=√3  → ∠A=60°
+  q1: (()=>{ const A=[70,170], C=[150,170], B=[150,170-80*Math.sqrt(3)];
+    return W(P([A,C,B])+SQ(150,170,-12,-12)+T(A[0]-12,A[1]+6,"A")+T(C[0]+12,C[1]+6,"C")+T(B[0],B[1]-8,"B")
+      +T((A[0]+C[0])/2,A[1]+20,"1",BLUE)+T(C[0]+16,(C[1]+B[1])/2,"√3",BLUE,15,"start")+T((A[0]+B[0])/2-16,(A[1]+B[1])/2,"2",BLUE)); })(),
+  // 3번: ∠C=90°, ∠ABC=30°, AC=1, BD=AB=2 → ∠DAC=75°, tan75° = DC/AC = 2+√3
+  q3: (()=>{ const s=52, C=[270,170], A=[270,170-s], B=[270-s*Math.sqrt(3),170], D=[B[0]-2*s,170];
+    return W(P([D,C,A])+`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${INK}" stroke-width="2.5"/>`+SQ(C[0],C[1],-11,-11)
+      +ARC(B[0],B[1],18,0,30)+T(B[0]+20,B[1]-5,"30°",RED,12,"start")
+      +ARC(A[0],A[1],20,195,270,"#7a3fd0")+T(A[0]-26,A[1]+30,"75°",'#7a3fd0',12)
+      +T(D[0]-8,D[1]+16,"D")+T(B[0],B[1]+16,"B")+T(C[0]+8,C[1]+16,"C")+T(A[0]+10,A[1]-4,"A",INK,15,"start")
+      +T(C[0]+10,(C[1]+A[1])/2+4,"1",BLUE,14,"start")+T((A[0]+B[0])/2-6,(A[1]+B[1])/2-6,"2",BLUE,14)+T((D[0]+B[0])/2,D[1]+16,"2",BLUE,14)); })(),
+  // 4번: ∠C=90°인 직각삼각형 ABC, CH⊥AB. x=∠A, y=∠B, z=∠ACH
+  q4: (()=>{ const A=[30,170], B=[270,170], C=[110,58]; const t=((C[0]-A[0])*(B[0]-A[0]))/((B[0]-A[0])**2); const H=[A[0]+t*(B[0]-A[0]),170];
+    return W(P([A,B,C])+`<line x1="${C[0]}" y1="${C[1]}" x2="${H[0]}" y2="${H[1]}" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/>`+SQ(H[0],H[1],10,-10)
+      +T(A[0]-10,A[1]+16,"A")+T(B[0]+10,B[1]+16,"B")+T(C[0],C[1]-8,"C")+T(H[0],H[1]+16,"H")
+      +T(A[0]+30,A[1]-8,"x",RED,16)+T(B[0]-36,B[1]-8,"y",RED,16)+T(C[0]-14,C[1]+42,"z",RED,16)
+      +`<path d="M${C[0]-7} ${C[1]+11} l7 7 l12 -6" fill="none" stroke="${INK}" stroke-width="1.6"/>`); })(),
+  // 5번: 네 삼각형의 sin A
+  q5: (()=>{ const tri=(ox,oy,w,h,lw,lh,lc,lab)=>{const A=[ox,oy],C=[ox+w,oy],B=[ox+w,oy-h];
+      return P([A,C,B])+SQ(C[0],C[1],-8,-8)+T(A[0]-7,A[1]+4,"A",INK,12)+T((A[0]+C[0])/2,A[1]+14,lw,BLUE,12)+T(C[0]+4,(C[1]+B[1])/2+4,lh,BLUE,12,"start")+T((A[0]+B[0])/2-8,(A[1]+B[1])/2-2,lc,BLUE,12)+T(ox+w/2,oy-h-8,lab,"#888",11);};
+    return W(tri(22,85,60,45,"3","4","5","①")+tri(168,85,55,55,"1","1","√2","②")+tri(22,190,90,45,"8","15","17","③")+tri(168,190,80,46,"√3","1","2","④"),"0 0 300 212"); })(),
+  // 7번: △DEF, DF=3, ∠D=30°, ∠E=45° → DE = 3cos30° + 3sin30° = 3(√3+1)/2
+  q7: (()=>{ const s=52, D=[40,165], Hx=D[0]+3*s*Math.sqrt(3)/2, Fp=[Hx,165-3*s/2], E=[Hx+3*s/2,165];
+    return W(P([D,E,Fp])+`<line x1="${Fp[0]}" y1="${Fp[1]}" x2="${Hx}" y2="165" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 4"/>`
+      +ARC(D[0],D[1],24,0,30)+T(D[0]+28,D[1]-5,"30°",RED,12,"start")+ARC(E[0],E[1],22,135,180)+T(E[0]-36,E[1]-6,"45°",RED,12)
+      +T(D[0]-10,D[1]+6,"D")+T(E[0]+10,E[1]+6,"E")+T(Fp[0],Fp[1]-8,"F")+T((D[0]+Fp[0])/2-10,(D[1]+Fp[1])/2-6,"3",BLUE)); })()
+};
+
+/* =========================================================
+   손님 3명 — 손님마다 토핑 문제 1개 + 오븐 문제 1개 (학생 문제 6개)
+   ========================================================= */
+const CUSTOMERS = [
+  { name:"첫 번째 손님", hair:"#2b2f36", top:"pepperoni",
+    tq:{no:"1번 (하)", text:"이 삼각형에서 ∠A의 삼각비 값을 sin, cos, tan 순서대로 구하면?", fig:FIG.q1,
+        right:`${F(R(3),2)}, ${F(1,2)}, ${R(3)}`, wrong:[`${F(1,2)}, ${F(R(3),2)}, ${F(R(3),3)}`, `${F(R(3),2)}, ${F(1,2)}, ${F(R(3),3)}`]},
+    oq:{no:"2번 (하)", text:"sin 45° ÷ cos 45° + tan 45° 의 값은?", fig:"",
+        right:"2", wrong:["1", R(2)]} },
+  { name:"두 번째 손님", hair:"#8a4b20", top:"mushroom",
+    tq:{no:"4번 (중)", text:"sin x 와 같은 것을 모두 고르면?", fig:FIG.q4,
+        right:"cos y, cos z", wrong:["sin y, sin z","cos x, tan y"]},
+    oq:{no:"3번 (하)", text:"그림을 이용하여 tan 75° 의 값을 구하시오.", fig:FIG.q3,
+        right:`${R(3)}+2`, wrong:[`${R(3)}+1`, `2−${R(3)}`]} },
+  { name:"세 번째 손님", hair:"#c9a227", top:"pineapple",
+    tq:{no:"5번 (중)", text:"①~④ 삼각형의 sin A 를 차례대로 구하면?", fig:FIG.q5,
+        right:`${F(4,5)}, ${F(R(2),2)}, ${F(15,17)}, ${F(1,2)}`, wrong:[`${F(3,5)}, ${F(R(2),2)}, ${F(8,17)}, ${F(R(3),2)}`, `${F(4,5)}, 1, ${F(15,8)}, ${F(1,2)}`]},
+    oq:{no:"7번 (상)", text:"선분 DE 의 길이를 구하시오.", fig:FIG.q7,
+        right:F(`3(${R(3)}+1)`,2), wrong:[F(`3(${R(3)}−1)`,2), `3(${R(3)}+1)`]} },
+];
+const TEMPS = ["180°C","230°C","280°C"];
+
+/* =========================================================
+   상태
+   ========================================================= */
+let ci=0, money=0, rep=50, toppingOn=null, toppingRight=false, remade=false, bakeResult=null, served=[];
+let textSpeed = 35, typeTimer=null;
+const $ = id=>document.getElementById(id);
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* 글자 하나씩 나오는 대사 (설정의 텍스트 속도) */
+function typeText(el, text, done){
+  clearTimeout(typeTimer); el.textContent = "";
+  if (!textSpeed){ el.textContent = text; done&&done(); return; }
+  let i=0; const step=()=>{ el.textContent = text.slice(0,++i); if(i<text.length) typeTimer=setTimeout(step,textSpeed); else done&&done(); }; step();
+}
+
+/* ---------- 시작 화면 ---------- */
+(function(){
+  const st = {tops:["pepperoni","pepper"], baked:"good"};
+  $("startPizza").innerHTML = pizzaSVG(st).replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
+  $("startPizza").setAttribute("viewBox","-130 -130 260 260");
+})();
+function openSetting(){ $("setting").classList.add("on"); previewSpeed(); }
+function closeSetting(){ $("setting").classList.remove("on"); }
+document.querySelectorAll("#speedBtns button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#speedBtns button").forEach(x=>x.classList.toggle("on",x===b));
+  textSpeed = +b.dataset.s; previewSpeed();
+});
+function previewSpeed(){ typeText($("speedPreview"), "어서 오세요! 피자 하나 주세요~"); }
+function quitGame(){ show("s-quit"); }
+
+/* ---------- 게임 진행 ---------- */
+function startGame(){ ci=0; money=0; rep=50; served=[]; beginCustomer(); }
+function hud(){
+  ["hudCust","hudCust2"].forEach(id=>$(id).textContent = `🧑 손님 ${ci+1} / ${CUSTOMERS.length}`);
+  ["hudMoney","hudMoney2"].forEach(id=>$(id).textContent = money);
+  ["hudRep","hudRep2"].forEach(id=>$(id).style.width = rep+"%");
+}
+function beginCustomer(){
+  toppingOn=null; toppingRight=false; remade=false; bakeResult=null;
+  const c = CUSTOMERS[ci]; hud();
+  $("tQh").textContent = "문제 " + c.tq.no; $("tQt").textContent = c.tq.text; $("tFig").innerHTML = c.tq.fig;
+  // 정답 카드 3장을 토핑 통 3곳에 붙임 (정답 = 손님이 원하는 토핑)
+  const others = shuffle(BIN_ORDER.filter(t=>t!==c.top)).slice(0,2);
+  const cards = shuffle([{t:c.top, html:c.tq.right}, {t:others[0], html:c.tq.wrong[0]}, {t:others[1], html:c.tq.wrong[1]}]);
+  const map = {}; cards.forEach((cd,i)=>map[cd.t]={html:cd.html, n:i+1});
+  $("bins").innerHTML = BIN_ORDER.map(t=>{
+    const cd = map[t];
+    return `<div class="bin ${cd?"pick":"dim"}" style="background:${TOPS[t].bg}" ${cd?`onclick="pickTop('${t}')"`:""}>
+      ${binSVG(t)}<span class="lbl hand">${TOPS[t].name}</span>${cd?`<span class="card"><span class="tag">${cd.n}</span>${cd.html}</span>`:""}</div>`;
+  }).join("");
+  $("tPizza").innerHTML = pizzaSVG({tops:[]});
+  $("tMsg").textContent = ""; $("tMsg").className="msg";
+  $("toOven").disabled = true; $("trashBtn").disabled = true;
+  show("s-topping");
+  typeText($("orderText"), `${c.name}: "안녕하세요! 문제의 정답 카드가 붙은 토핑으로 피자 하나 만들어 주세요~"`);
+}
+function pickTop(t){
+  if (toppingOn) { $("tMsg").textContent = "토핑을 바꾸려면 먼저 쓰레기통에 버려요!"; $("tMsg").className="msg bad"; return; }
+  const c = CUSTOMERS[ci];
+  toppingOn = t; toppingRight = (t===c.top);
+  $("tPizza").innerHTML = pizzaSVG({tops:[t]});
+  $("tMsg").textContent = `${TOPS[t].name}을(를) 올렸어요!`; $("tMsg").className="msg";
+  $("toOven").disabled = false; $("trashBtn").disabled = false;
+}
+function trash(){
+  if (!toppingOn) return;
+  toppingOn=null; toppingRight=false; remade=true;
+  $("tPizza").innerHTML = pizzaSVG({tops:[]});
+  $("tMsg").textContent = "🗑 피자를 버리고 새 도우를 꺼냈어요. 다시 골라 보세요!"; $("tMsg").className="msg bad";
+  $("toOven").disabled = true; $("trashBtn").disabled = true;
+}
+function goOven(){
+  const c = CUSTOMERS[ci];
+  $("oQh").textContent = "문제 " + c.oq.no; $("oQt").textContent = c.oq.text; $("oFig").innerHTML = c.oq.fig || "";
+  if (!c.oq.fig) $("oFig").innerHTML = `<div style="font-size:15px;color:#777;padding:10px 0">정답 카드가 붙은 오븐의 온도가 알맞은 온도예요!</div>`;
+  const temps = shuffle(TEMPS), answers = shuffle([{ok:true,html:c.oq.right},{ok:false,html:c.oq.wrong[0]},{ok:false,html:c.oq.wrong[1]}]);
+  $("ovens").innerHTML = answers.map((a,i)=>`
+    <div class="oven" onclick="bake(${i})" data-ok="${a.ok}" data-temp="${temps[i]}">
+      <div class="num">버튼 ${i+1}</div>
+      <div class="face"><i></i><i></i></div>
+      <div class="temp hand">${temps[i]}</div>
+      <div class="ans">${a.html}</div>
+    </div>`).join("") + `<div class="flames" id="flames">${Array(6).fill("<span>🔥</span>").join("")}</div>`;
+  $("oPizza").innerHTML = pizzaSVG({tops: toppingOn?[toppingOn]:[]});
+  show("s-oven");
+  typeText($("ovenText"), "문제를 풀고, 정답 카드가 붙은 온도의 오븐에 피자를 넣자!");
+}
+let baking=false;
+function bake(i){
+  if (baking) return; baking = true;
+  const ov = document.querySelectorAll(".oven")[i], ok = ov.dataset.ok==="true", temp = ov.dataset.temp;
+  ov.classList.add("chosen"); $("ovens").classList.add("baking");
+  const tIdx = TEMPS.indexOf(temp);
+  bakeResult = ok ? "good" : (tIdx===0 ? "raw" : "burnt");
+  typeText($("ovenText"), `${temp}에서 굽는 중... 🔥`);
+  setTimeout(()=>{
+    baking=false; $("ovens").classList.remove("baking");
+    const st = {tops: toppingOn?[toppingOn]:[], baked: bakeResult, board:true};
+    $("donePizza").innerHTML = pizzaSVG(st);
+    $("doneText").textContent = bakeResult==="good" ? "피자가 완성됐어!" : bakeResult==="burnt" ? "피자가 타 버렸어..." : "피자가 덜 익었어...";
+    $("doneText").style.color = bakeResult==="good" ? "var(--navy)" : "var(--red)";
+    show("s-done");
+  }, 1600);
+}
+
+/* ---------- 손님에게 건네기 (결과 화면) ---------- */
+function counterSVG(c, happy){
+  return `
+    <rect width="1000" height="620" fill="#fff"/>
+    <rect x="0" y="0" width="1000" height="360" fill="#f7f3ec"/>
+    <text x="120" y="70" font-size="40" font-family="Gaegu,Pretendard" font-weight="700" fill="${INK}">손님</text>
+    <!-- 손님 -->
+    <g stroke="${INK}" stroke-width="6" fill="#fff">
+      <path d="M170 360 C170 250 210 205 270 205 C330 205 370 250 370 360 Z"/>
+      <ellipse cx="270" cy="150" rx="58" ry="66"/>
+    </g>
+    <path d="M212 130 C215 80 325 70 330 130 C310 110 240 105 212 130 Z" fill="${c.hair}" stroke="${INK}" stroke-width="5"/>
+    ${happy
+      ? `<path d="M245 175 q25 22 50 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="248" cy="148" r="5" fill="${INK}"/><circle cx="292" cy="148" r="5" fill="${INK}"/>`
+      : `<path d="M245 185 q25 -18 50 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M238 140 l18 8 M302 140 l-18 8" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`}
+    <!-- 계산대 -->
+    <g stroke="#8d939c" stroke-width="6" fill="#fff">
+      <rect x="640" y="210" width="150" height="150" rx="10"/>
+      <rect x="668" y="236" width="94" height="30" rx="4" fill="#e9fff2" stroke="#2fb36b" stroke-width="4"/>
+    </g>
+    <!-- 카운터 -->
+    <rect x="0" y="350" width="1000" height="270" fill="#8b5a2b"/>
+    <rect x="0" y="350" width="1000" height="16" fill="#6d4320"/>
+    <g transform="translate(500,330)">${pizzaSVG({tops: served[served.length-1].tops, baked: served[served.length-1].baked, board:true}).replace(/^<svg[^>]*>/,"<g transform='scale(.55)'>").replace(/<\/svg>$/,"</g>")}</g>`;
+}
+function deliver(){
+  const c = CUSTOMERS[ci];
+  const perfect = toppingRight && bakeResult==="good";
+  served.push({tops: toppingOn?[toppingOn]:[], baked: bakeResult, ok: perfect});
+  let earn = 0;
+  if (perfect){ earn = remade ? 5 : 15; rep = Math.min(100, rep+20); }
+  else { rep = Math.max(0, rep-20); }
+  money += earn;
+  $("counterSvg").innerHTML = counterSVG(c, perfect);
+  const m = $("money"); m.classList.remove("show","bad"); void m.offsetWidth;
+  m.textContent = perfect ? `+${earn}$` : "평판 ↓"; if (!perfect) m.classList.add("bad"); m.classList.add("show");
+  $("repV").style.height = "50%"; setTimeout(()=>$("repV").style.height = rep+"%", 300);
+  $("nextCust").textContent = ci < CUSTOMERS.length-1 ? "다음 손님 ▶" : "영업 마감 ▶";
+  show("s-counter");
+  let line;
+  if (perfect) line = remade ? "맛있네요! 조금 기다리긴 했지만요 😊" : "와, 딱 제가 원하던 피자예요! 최고! 😆";
+  else if (!toppingRight && bakeResult!=="good") line = "토핑도 다르고 굽기도 이상해요... 😠";
+  else if (!toppingRight) line = "어? 제가 주문한 토핑이 아닌데요... 😕";
+  else line = bakeResult==="burnt" ? "피자가 다 탔잖아요! 😣" : "피자가 덜 익었어요... 😣";
+  typeText($("custSay"), line);
+}
+function nextCustomer(){
+  ci++;
+  if (ci < CUSTOMERS.length) beginCustomer(); else finish();
+}
+function finish(){
+  const good = served.filter(s=>s.ok).length;
+  let emoji, title, msg;
+  if (rep >= 80){ emoji="🏆"; title="가게 대성공!"; msg="손님들이 줄을 서는 맛집이 됐어요!"; }
+  else if (rep >= 50){ emoji="🙂"; title="오늘 영업 끝!"; msg="평판을 조금 더 올려 볼까요?"; }
+  else { emoji="😥"; title="가게가 위기예요..."; msg="잘못된 피자가 많아 평판이 떨어졌어요."; }
+  $("finalEmoji").textContent = emoji; $("finalTitle").textContent = title; $("finalMsg").textContent = msg;
+  $("finalStats").innerHTML = `<span class="stat">번 돈 <b>${money}$</b></span><span class="stat">평판 <b>${rep}</b> / 100</span><span class="stat">완벽한 피자 <b>${good}</b> / ${CUSTOMERS.length}</span>`;
+  show("s-final");
+}
+</script>
+</body>
+</html>

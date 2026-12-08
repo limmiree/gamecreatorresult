@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>모기 잡기 | 3반 수학 게임</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5.0.0/700.css">
+<style>
+  :root{--night:#0b1230;--night2:#141d45;--deep:#1c2760;--glow:#7fa8ff;--moon:#ffe9a8;--ink:#e8eeff;--muted:#8e9bc8;
+        --wood:#8b5a2b;--red:#ff4d6d;--green:#3ddc84;--yellow:#ffd34d;--sil:#1a2350}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:#050a1e;color:var(--ink);
+       display:flex;align-items:center;justify-content:center;padding:12px;
+       background-image:radial-gradient(circle at 80% 10%,#1a2a6e 0,transparent 45%)}
+  .hand{font-family:"Gaegu",Pretendard,sans-serif;font-weight:700}
+  #game{width:100%;max-width:980px;background:var(--night);border:3px solid #2c3a85;border-radius:22px;overflow:hidden;position:relative;min-height:640px;box-shadow:0 0 60px rgba(70,110,255,.25)}
+  .screen{display:none;min-height:640px;flex-direction:column}
+  .screen.on{display:flex}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{padding:12px 30px;border-radius:12px;font-size:22px;font-weight:800;border:3px solid var(--ink);background:transparent;color:var(--ink);transition:transform .08s,background .15s}
+  .btn:hover{background:rgba(255,255,255,.08)}
+  .btn:active{transform:scale(.96)}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1;gap:20px;padding:26px}
+
+  /* 1. 시작 */
+  .start-art{width:100%;max-width:760px}
+  .title{font-size:clamp(54px,10vw,90px);line-height:1;color:var(--ink);text-shadow:0 0 22px rgba(127,168,255,.6)}
+  .subtitle{color:var(--muted);font-size:16px}
+
+  /* 2. 규칙 */
+  .rules{max-width:680px;text-align:left;width:100%}
+  .rules li{list-style:none;font-size:clamp(22px,3.4vw,30px);line-height:1.45;padding:10px 0}
+  .rules li b{color:var(--yellow)}
+  .rule-extra{max-width:680px;width:100%;text-align:left;font-size:15px;color:var(--muted);line-height:1.7;border-top:1px dashed #33427f;padding-top:12px}
+  .rule-extra b{color:var(--ink)}
+
+  /* 3~5. 플레이 */
+  .hud{display:flex;align-items:center;gap:12px;padding:14px 18px 0;flex-wrap:wrap}
+  .ansbox{min-width:220px;border:3px solid var(--ink);border-radius:8px;padding:8px 14px;font-size:24px;font-weight:800;display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.04)}
+  .ansbox.wrong{border-color:var(--red);color:var(--red);background:rgba(255,77,109,.1)}
+  .ansbox.right{border-color:var(--green);color:var(--green)}
+  .ansbox .lab{color:var(--muted);font-size:18px}
+  .ansbox #ansVal{min-width:80px;letter-spacing:1px}
+  .hud-left{display:flex;flex-direction:column;gap:4px}
+  .score{font-size:20px;color:var(--muted);font-weight:800}
+  .score b{color:var(--ink)}
+  .hearts{margin-left:auto;font-size:28px;letter-spacing:4px}
+  .hearts .lost{filter:grayscale(1);opacity:.3}
+  .tbar{height:8px;margin:10px 18px 0;background:#1d275c;border-radius:99px;overflow:hidden}
+  .tbar i{display:block;height:100%;width:100%;background:var(--glow);border-radius:99px}
+  .tbar.half i{background:var(--yellow)}
+  .tbar.low i{background:var(--red)}
+  .tinfo{display:flex;justify-content:space-between;padding:4px 20px 0;font-size:13px;color:var(--muted)}
+
+  .stage{position:relative;margin:10px 18px 0;height:250px;border-radius:14px;overflow:hidden;background:linear-gradient(#0f1840,#0b1230)}
+  .stage svg.room{position:absolute;inset:0;width:100%;height:100%}
+  .actor{position:absolute;transition:left .7s ease,top .7s ease,transform .3s}
+  #player{left:6%;bottom:10px;width:90px}
+  #mosq{width:46px;left:70%;top:30%}
+  #mosq .trail{opacity:0;transition:opacity .2s}
+  #mosq.zoom .trail{opacity:1}
+  #mosq{overflow:visible}
+  #mosq.dead{transition:top .9s ease-in,transform .9s;top:85%!important;transform:rotate(160deg)}
+  #mosq .wing{animation:buzz .08s infinite alternate;transform-origin:50% 100%}
+  @keyframes buzz{from{transform:scaleY(1)}to{transform:scaleY(.4)}}
+  #mosq.dead .wing{animation:none}
+  .spray{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .2s}
+  .spray.on{opacity:1}
+  .pop{position:absolute;font-size:30px;font-weight:900;pointer-events:none;animation:pop 1.1s forwards}
+  @keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1.1)}100%{opacity:0;transform:translateY(-40px)}}
+  .flash{position:absolute;inset:0;background:rgba(255,77,109,.35);opacity:0;pointer-events:none}
+  .flash.on{animation:fl .5s}
+  @keyframes fl{0%,100%{opacity:0}30%{opacity:1}}
+  .progress{position:absolute;left:14px;right:14px;bottom:6px;height:4px;background:rgba(255,255,255,.08);border-radius:9px}
+  .progress i{display:block;height:100%;background:var(--moon);border-radius:9px;transition:width .7s}
+
+  .play-bottom{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;padding:12px 18px 18px;flex:1}
+  @media (max-width:760px){.play-bottom{grid-template-columns:1fr}}
+  .qcard{background:#f7f8ff;color:#1b2147;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+  .qmeta{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:800}
+  .lv{padding:3px 10px;border-radius:99px;color:#fff}
+  .lv.l1{background:#3d7bff}.lv.l2{background:#ff9f1c}.lv.l3{background:#e63462}
+  .qtext{font-size:22px;font-weight:900}
+  .fig{flex:1;min-height:150px;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #dfe3f5;border-radius:10px;overflow:hidden}
+  .fig svg{width:100%;max-height:240px}
+  .tri{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .hearts .lost{position:relative;filter:grayscale(1);opacity:.35}
+  .hearts .xh{position:relative;display:inline-block}
+  .hearts .xh::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:4px;background:#e8eeff;transform:rotate(-35deg);border-radius:2px}
+  .puff{position:absolute;font-size:34px;pointer-events:none;animation:puff 1.2s forwards}
+  @keyframes puff{0%{opacity:0;transform:translateY(0) scale(.4)}25%{opacity:1;transform:translateY(-10px) scale(1.1)}100%{opacity:0;transform:translateY(-40px) scale(1)}}
+  .dash{position:absolute;pointer-events:none;opacity:0}
+  .dash.on{animation:dash .8s}
+  @keyframes dash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+  .fig img{max-width:100%;max-height:230px;object-fit:contain}
+  .fig .ph{color:#8e96bb;font-size:14px;text-align:center;line-height:1.6;padding:16px}
+  .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start}
+  .pad button{background:#1d2860;color:var(--ink);border:2px solid #34449a;border-radius:10px;font-size:24px;font-weight:800;padding:12px 0}
+  .pad button:hover{background:#26337a}
+  .pad button:active{transform:scale(.95)}
+  .pad .fire{grid-column:span 2;background:var(--yellow);color:#1b2147;border-color:var(--yellow);font-size:20px}
+  .pad .sm{font-size:16px}
+  .pad button[disabled]{opacity:.4}
+  .pad-hint{grid-column:1/-1;font-size:12px;color:var(--muted);text-align:center}
+
+  /* 6. 결과 */
+  #s-result{position:relative;overflow:hidden}
+  .result-art{position:absolute;inset:0;width:100%;height:100%}
+  .result-word{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(90px,17vw,170px);line-height:1;transform:rotate(-4deg);pointer-events:none;opacity:0}
+  .result-word.show{animation:wordIn .6s 1.1s forwards}
+  @keyframes wordIn{from{opacity:0;transform:rotate(-4deg) scale(1.4)}to{opacity:1;transform:rotate(-4deg) scale(1)}}
+  .result-word.win{color:#2fd27a;text-shadow:0 0 24px rgba(61,220,132,.55)}
+  .result-word.lose{color:var(--red);text-shadow:0 0 24px rgba(255,77,109,.55)}
+  .pane{transition:transform 1s cubic-bezier(.3,.8,.3,1)}
+  .summary{position:absolute;left:0;right:0;bottom:92px;text-align:center}
+  .total{position:absolute;left:22px;bottom:20px;border:3px solid var(--muted);border-radius:10px;padding:8px 18px;font-size:24px;font-weight:800;color:var(--muted);text-align:left;background:rgba(11,18,48,.85)}
+  .total b{color:var(--ink);font-size:30px}
+  .retry{position:absolute;right:22px;bottom:20px}
+  .summary{font-size:15px;color:var(--muted)}
+  .retry{background:rgba(11,18,48,.85)!important}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <!-- 1. 시작 화면 -->
+  <section class="screen on" id="s-start">
+    <div class="center">
+      <svg class="start-art" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="660" cy="50" r="26" fill="#ffe9a8" opacity=".9"/>
+        <!-- 열린 창문 -->
+        <g transform="translate(400,30) rotate(-8)">
+          <rect x="0" y="0" width="300" height="170" fill="#0c1640" stroke="#8b5a2b" stroke-width="8"/>
+          <line x1="150" y1="0" x2="150" y2="170" stroke="#8b5a2b" stroke-width="8"/>
+          <line x1="0" y1="85" x2="300" y2="85" stroke="#8b5a2b" stroke-width="6"/>
+          <line x1="75" y1="0" x2="75" y2="170" stroke="#8b5a2b" stroke-width="4"/>
+          <line x1="225" y1="0" x2="225" y2="170" stroke="#8b5a2b" stroke-width="4"/>
+          <g stroke="#2a3a7a" stroke-width="3">
+            <line x1="160" y1="10" x2="290" y2="160"/><line x1="180" y1="10" x2="290" y2="135"/><line x1="160" y1="40" x2="270" y2="165"/>
+            <line x1="210" y1="10" x2="290" y2="100"/><line x1="160" y1="75" x2="240" y2="165"/>
+          </g>
+          <text x="40" y="60" font-size="26" fill="#ffd34d">★</text><text x="200" y="130" font-size="22" fill="#ffd34d">★</text>
+          <rect x="235" y="20" width="20" height="60" rx="8" fill="#8e9bc8"/>
+        </g>
+        <!-- 들어오는 모기들 -->
+        <g fill="#c9d3ff">
+          <g transform="translate(110,70)"><ellipse cx="0" cy="0" rx="14" ry="6"/><line x1="-14" y1="0" x2="-26" y2="-4" stroke="#c9d3ff" stroke-width="2"/><ellipse cx="2" cy="-9" rx="6" ry="9" opacity=".5"/></g>
+          <g transform="translate(220,55)"><ellipse cx="0" cy="0" rx="14" ry="6"/><line x1="-14" y1="0" x2="-26" y2="-4" stroke="#c9d3ff" stroke-width="2"/><ellipse cx="2" cy="-9" rx="6" ry="9" opacity=".5"/></g>
+          <g transform="translate(260,130)"><ellipse cx="0" cy="0" rx="14" ry="6"/><line x1="-14" y1="0" x2="-26" y2="-4" stroke="#c9d3ff" stroke-width="2"/><ellipse cx="2" cy="-9" rx="6" ry="9" opacity=".5"/></g>
+        </g>
+        <g stroke="#5a6aa8" stroke-width="3" stroke-linecap="round">
+          <line x1="140" y1="72" x2="170" y2="72"/><line x1="148" y1="80" x2="172" y2="80"/>
+          <line x1="250" y1="57" x2="280" y2="57"/><line x1="290" y1="133" x2="330" y2="133"/>
+        </g>
+      </svg>
+      <div class="title hand">모기 잡기</div>
+      <div class="subtitle">3반 · 삼각비 슈팅 게임</div>
+      <button class="btn hand" style="font-size:34px;padding:6px 46px" onclick="show('s-rules')">시작</button>
+    </div>
+  </section>
+
+  <!-- 2. 규칙 안내 -->
+  <section class="screen" id="s-rules">
+    <div class="center">
+      <ul class="rules hand">
+        <li><b>1.</b> 모기를 잡으면서 나아가 창문을 닫으세요.</li>
+        <li><b>2.</b> 모기가 날아오는 각도를 삼각비로 계산해 잡으세요.</li>
+        <li><b>3.</b> 모기에게 물리면 하트가 줄고, 3번 물리면 게임 오버.</li>
+      </ul>
+      <div class="rule-extra">
+        ⏱ 문제마다 제한시간이 있어요 — <b>하 5초 · 중 30초 · 상 1분</b><br>
+        ⭐ 제한시간의 <b>절반 안에</b> 맞히면 <b>2점</b>, 제한시간 안에 맞히면 <b>1점</b><br>
+        ⌨ 루트는 <b>√</b> 버튼, 분수는 <b>/</b> 버튼으로 입력해요 (예: 9√3, 16√3/3)
+      </div>
+      <button class="btn hand" style="font-size:30px" onclick="startGame()">다음 →</button>
+    </div>
+  </section>
+
+  <!-- 3~5. 플레이 화면 (문제 / 정답 / 오답) -->
+  <section class="screen" id="s-play">
+    <div class="hud">
+      <div class="hud-left">
+        <div class="ansbox" id="ansbox"><span class="lab" id="ansLab">각도 :</span><span id="ansVal"></span><span id="ansUnit"></span></div>
+        <div class="score">점수 : <b id="score">0</b></div>
+      </div>
+      <div class="hearts" id="hearts"></div>
+    </div>
+    <div class="tbar" id="tbar"><i id="tfill"></i></div>
+    <div class="tinfo"><span id="tleft"></span><span id="qcount"></span></div>
+
+    <div class="stage" id="stage">
+      <svg class="room" viewBox="0 0 900 250" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 긴 방 원근 -->
+        <polygon points="0,0 900,0 650,70 250,70" fill="#121b48"/>
+        <polygon points="0,250 900,250 650,190 250,190" fill="#0a0f2a"/>
+        <polygon points="0,0 250,70 250,190 0,250" fill="#0e1640"/>
+        <polygon points="900,0 650,70 650,190 900,250" fill="#0e1640"/>
+        <rect x="250" y="70" width="400" height="120" fill="#101a4a"/>
+        <g id="floorLines" stroke="#1b2766" stroke-width="2"></g>
+        <!-- 방 끝 창문 (가까워질수록 커짐) -->
+        <g id="farWindow">
+          <rect x="-60" y="-40" width="120" height="80" fill="#0a1236" stroke="#8b5a2b" stroke-width="5"/>
+          <line x1="0" y1="-40" x2="0" y2="40" stroke="#8b5a2b" stroke-width="5"/>
+          <line x1="-60" y1="0" x2="60" y2="0" stroke="#8b5a2b" stroke-width="3"/>
+          <circle cx="30" cy="-20" r="7" fill="#ffe9a8"/>
+          <text x="-48" y="-12" font-size="12" fill="#ffd34d">★</text>
+        </g>
+      </svg>
+      <svg class="spray" id="sprayOk" viewBox="0 0 900 250" preserveAspectRatio="none"><g id="sprayOkLines" stroke="#c9d3ff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"></g></svg>
+      <svg class="spray" id="sprayBad" viewBox="0 0 900 250" preserveAspectRatio="none"><g stroke="#c9d3ff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85">
+        <path d="M125 146 C220 120 300 140 380 110 S520 100 560 95"/><path d="M125 150 C230 138 320 150 420 135 S560 140 600 132"/><path d="M125 155 C230 160 330 150 430 170 S560 175 600 172"/><path d="M125 160 C220 180 300 175 390 200 S520 210 560 215"/><path d="M125 164 C200 190 260 200 330 225"/></g></svg>
+      <!-- 주인공 실루엣 -->
+      <svg class="actor" id="player" viewBox="0 0 90 150" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#1a2350" stroke="#3a4ba0" stroke-width="2">
+          <circle cx="38" cy="22" r="16"/>
+          <path d="M22 40 h34 l6 50 h-46 z"/>
+          <path d="M54 48 l26 8 l-2 10 l-26 -4 z"/>
+          <path d="M20 88 l-12 56 h14 l12 -48 z"/><path d="M48 88 l14 56 h-14 l-10 -48 z"/>
+        </g>
+        <rect x="74" y="46" width="12" height="26" rx="5" fill="#9aa6d6"/>
+      </svg>
+      <!-- 모기 -->
+      <svg class="actor" id="mosq" viewBox="0 0 60 50" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+        <g class="trail" stroke="#8e9bc8" stroke-width="3" stroke-linecap="round"><line x1="54" y1="24" x2="80" y2="20"/><line x1="54" y1="32" x2="86" y2="30"/></g>
+        <g fill="#d6dcff">
+          <ellipse class="wing" cx="26" cy="16" rx="8" ry="13" opacity=".45"/>
+          <ellipse class="wing" cx="36" cy="16" rx="8" ry="13" opacity=".45"/>
+          <ellipse cx="30" cy="30" rx="16" ry="7"/>
+          <circle cx="12" cy="28" r="5"/>
+          <line x1="8" y1="28" x2="-4" y2="32" stroke="#d6dcff" stroke-width="2"/>
+          <g stroke="#d6dcff" stroke-width="1.5"><line x1="24" y1="36" x2="18" y2="48"/><line x1="32" y1="36" x2="32" y2="48"/><line x1="40" y1="35" x2="46" y2="46"/></g>
+        </g>
+      </svg>
+      <svg class="tri" id="tri"></svg>
+      <svg class="dash" id="dash" width="40" height="30" viewBox="0 0 40 30"><g stroke="#8e9bc8" stroke-width="4" stroke-linecap="round"><line x1="4" y1="8" x2="30" y2="8"/><line x1="12" y1="20" x2="36" y2="20"/></g></svg>
+      <div class="flash" id="flash"></div>
+      <div class="progress"><i id="prog" style="width:0%"></i></div>
+    </div>
+
+    <div class="play-bottom">
+      <div class="qcard">
+        <div class="qmeta"><span class="lv" id="lv"></span><span id="qno"></span></div>
+        <div class="qtext" id="qtext"></div>
+        <div class="fig" id="fig"></div>
+      </div>
+      <div class="pad" id="pad">
+        <button onclick="key('7')">7</button><button onclick="key('8')">8</button><button onclick="key('9')">9</button><button class="sm" onclick="key('back')">⌫</button>
+        <button onclick="key('4')">4</button><button onclick="key('5')">5</button><button onclick="key('6')">6</button><button onclick="key('√')">√</button>
+        <button onclick="key('1')">1</button><button onclick="key('2')">2</button><button onclick="key('3')">3</button><button onclick="key('/')">/</button>
+        <button onclick="key('0')">0</button><button class="sm" onclick="key('clear')">지우기</button><button class="fire" onclick="fire()">🎯 발사!</button>
+        <div class="pad-hint">키보드로 입력하고 Enter를 눌러도 돼요</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 결과 화면 -->
+  <section class="screen" id="s-result">
+    <svg class="result-art" id="resultArt" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="result-word hand" id="resultWord"></div>
+    <div class="summary" id="summary"></div>
+    <div class="total">점수 : <b id="total">0</b></div>
+    <button class="btn hand retry" style="border-color:var(--muted);color:var(--muted)" onclick="restart()">다시하기</button>
+  </section>
+</div>
+
+<script>
+/* =========================================================
+   문제 (30301 권대현 기획서)
+   tri: 문제 화면(스토리보드 3)처럼 에프킬라와 모기를 잇는 직각삼각형 [밑변, 높이, 밑변 글자, 높이 글자]
+   ========================================================= */
+const QUESTIONS = [
+  {lv:1, text:"x의 값을 구하시오", ans:"30",      unit:"°", label:"각도", fig:"", tri:[Math.sqrt(3),1,"√3","1"]},
+  {lv:1, text:"x의 값을 구하시오", ans:"45",      unit:"°", label:"각도", fig:"", tri:[1,1,"3","3"]},
+  {lv:1, text:"x의 값을 구하시오", ans:"60",      unit:"°", label:"각도", fig:"", tri:[1,Math.sqrt(3),"2","2√3"]},
+  {lv:2, text:"x+y의 값을 구하시오", ans:"50",    unit:"",  label:"답",   fig:""},
+  {lv:2, text:"xy의 값을 구하시오", ans:"9√3",    unit:"",  label:"답",   fig:""},
+  {lv:2, text:"선분 CD의 길이를 구하시오", ans:"5", unit:"", label:"답",   fig:""},
+  {lv:3, text:"선분 BC의 거리를 구하시오", ans:"10√13", unit:"", label:"답", fig:""},
+  {lv:3, text:"선분 BD의 길이를 구하시오", ans:"100√19", unit:"", label:"답", fig:""},
+  {lv:3, text:"삼각형 ABC의 넓이를 구하시오", ans:"16√3/3", unit:"", label:"답", fig:""},
+];
+/* ---------- 문제 그림 (SVG) ---------- */
+const INK = "#1b2147", RED = "#e63462", BLUE = "#3d5bd6";
+function arc(cx,cy,r,a1,a2){ // 각도(도) — 수학 좌표(위가 +)
+  const p=a=>[cx+r*Math.cos(a*Math.PI/180), cy-r*Math.sin(a*Math.PI/180)];
+  const [x1,y1]=p(a1),[x2,y2]=p(a2); return `<path d="M${x1} ${y1} A${r} ${r} 0 0 0 ${x2} ${y2}" fill="none" stroke="${RED}" stroke-width="2.5"/>`;
+}
+const T = (x,y,t,c=INK,sz=17,anchor="middle") => `<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" fill="${c}" text-anchor="${anchor}" font-family="Pretendard,sans-serif">${t}</text>`;
+const sqm = (x,y,dx,dy) => `<path d="M${x+dx} ${y} L${x+dx} ${y+dy} L${x} ${y+dy}" fill="none" stroke="${INK}" stroke-width="2"/>`;
+const poly = pts => `<polygon points="${pts.map(p=>p.join(",")).join(" ")}" fill="#eef1ff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+const bug = (x,y) => `<g transform="translate(${x},${y})" fill="#55608f"><ellipse cx="0" cy="0" rx="9" ry="4"/><ellipse cx="2" cy="-6" rx="4" ry="6" opacity=".45"/><line x1="-9" y1="0" x2="-16" y2="3" stroke="#55608f" stroke-width="1.5"/></g>`;
+const wrap = inner => `<svg viewBox="0 0 320 230" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+
+function rightFig(w,h,bl,hl,extra=""){ // 왼쪽 아래 꼭짓점 각 x, 오른쪽 아래 직각
+  const sc = Math.min(220/w, 150/h), W=w*sc, H=h*sc, ax=50, ay=195;
+  return wrap(poly([[ax,ay],[ax+W,ay],[ax+W,ay-H]]) + sqm(ax+W,ay,-14,-14) + arc(ax,ay,30,0,Math.atan2(H,W)*180/Math.PI)
+    + T(ax+40,ay-8,"x°",RED,16,"start") + T(ax+W/2,ay+24,bl) + T(ax+W+12,ay-H/2+6,hl,INK,17,"start") + bug(ax+W+4,ay-H-10) + extra);
+}
+function figFor(i){
+  const q = QUESTIONS[i];
+  if (q.tri) return rightFig(q.tri[0], q.tri[1], q.tri[2], q.tri[3]);
+  switch(i){
+    case 3: { // 45°, 빗변 25√2, 밑변 x, 높이 y
+      const ax=60,ay=200,s=150;
+      return wrap(poly([[ax,ay],[ax+s,ay],[ax+s,ay-s]]) + sqm(ax+s,ay,-14,-14) + arc(ax,ay,32,0,45) + T(ax+42,ay-10,"45°",RED,15,"start")
+        + T(ax+s/2,ay+24,"x") + T(ax+s+14,ay-s/2+6,"y",INK,17,"start") + T(ax+s/2-22,ay-s/2-10,"25√2",BLUE) + bug(ax+s+4,ay-s-10));
+    }
+    case 4: { // 30°, 빗변 6, 높이 x, 밑변 y
+      const ax=40,ay=195,W=220,H=W*Math.tan(Math.PI/6);
+      return wrap(poly([[ax,ay],[ax+W,ay],[ax+W,ay-H]]) + sqm(ax+W,ay,-14,-14) + arc(ax,ay,36,0,30) + T(ax+44,ay-8,"30°",RED,15,"start")
+        + T(ax+W/2,ay+24,"y") + T(ax+W+12,ay-H/2+6,"x",INK,17,"start") + T(ax+W/2-14,ay-H/2-12,"6",BLUE) + bug(ax+W+4,ay-H-10));
+    }
+    case 5: { // 삼각형 ACD, ∠C=90°, AD=10, ∠D=60°
+      const dx=60,dy=200,W=100,H=W*Math.sqrt(3);
+      return wrap(poly([[dx,dy],[dx+W,dy],[dx+W,dy-H]]) + sqm(dx+W,dy,-14,-14) + arc(dx,dy,28,0,60) + T(dx+30,dy-10,"60°",RED,15,"start")
+        + T(dx-14,dy+6,"D") + T(dx+W+14,dy+8,"C") + T(dx+W+14,dy-H,"A") + T(dx+W/2-22,dy-H/2-4,"10",BLUE) + T(dx+W/2,dy+24,"?",RED) + bug(dx+W+30,dy-H-6));
+    }
+    case 6: { // AB=40, AC=30, ∠A=60°
+      const s=5, A=[50,195], B=[50+40*s,195], C=[50+30*s*.5, 195-30*s*Math.sqrt(3)/2];
+      return wrap(poly([A,B,C]) + arc(A[0],A[1],26,0,60) + T(A[0]+30,A[1]-8,"60°",RED,15,"start")
+        + T(A[0]-12,A[1]+8,"A") + T(B[0]+12,B[1]+8,"B") + T(C[0],C[1]-10,"C")
+        + T((A[0]+B[0])/2,A[1]+24,"40",BLUE) + T((A[0]+C[0])/2-16,(A[1]+C[1])/2,"30",BLUE) + bug(C[0]+22,C[1]-4));
+    }
+    case 7: { // AB=300, AD=500, ∠A=60°
+      const s=.42, A=[45,195], D=[45+500*s,195], B=[45+300*s*.5,195-300*s*Math.sqrt(3)/2];
+      return wrap(poly([A,D,B]) + arc(A[0],A[1],26,0,60) + T(A[0]+30,A[1]-8,"60°",RED,15,"start")
+        + T(A[0]-12,A[1]+8,"A") + T(D[0]+12,D[1]+8,"D") + T(B[0],B[1]-10,"B")
+        + T((A[0]+D[0])/2,A[1]+24,"500",BLUE) + T((A[0]+B[0])/2-22,(A[1]+B[1])/2,"300",BLUE) + bug(B[0]+24,B[1]-4));
+    }
+    case 8: { // AB=AC, BC=8, ∠B=30°
+      const B=[40,185], C=[280,185], A=[160,185-120*Math.tan(Math.PI/6)];
+      const tick=(p,q)=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2; return `<line x1="${mx-5}" y1="${my-7}" x2="${mx+5}" y2="${my+7}" stroke="${INK}" stroke-width="2.5"/>`;};
+      return wrap(poly([B,C,A]) + arc(B[0],B[1],40,0,30) + T(B[0]+46,B[1]-6,"30°",RED,15,"start")
+        + T(B[0]-12,B[1]+8,"B") + T(C[0]+12,C[1]+8,"C") + T(A[0],A[1]-10,"A")
+        + T((B[0]+C[0])/2,B[1]+26,"8",BLUE) + tick(A,B) + tick(A,C) + bug(A[0]+30,A[1]-14));
+    }
+  }
+}
+
+const LIMIT = {1:5, 2:30, 3:60};          // 제한시간(초)
+const LV_NAME = {1:"하",2:"중",3:"상"};
+const MAX_HEART = 3;
+
+/* ---------- 상태 ---------- */
+let qi = 0, score = 0, hearts = MAX_HEART, input = "", busy = false, qStart = 0, timerId = null, killed = 0, results = [];
+
+/* ---------- 답 비교 (9√3, 9루트3, 16√3/3, 16/3√3, 3분의16루트3 모두 인정) ---------- */
+function normalize(s){
+  s = String(s).replace(/\s+/g,"").replace(/°|도/g,"").replace(/루트|sqrt|root/gi,"√");
+  const m = s.match(/^(\d+)분의(.+)$/); if (m) s = m[2] + "/" + m[1];
+  return s;
+}
+function valueOf(s){
+  s = normalize(s);
+  let m;
+  if ((m = s.match(/^(\d*\.?\d*)(?:√(\d+(?:\.\d+)?))?(?:\/(\d+(?:\.\d+)?))?$/)) && (m[1]||m[2])){
+    const a = m[1]===""?1:+m[1], r = m[2]?Math.sqrt(+m[2]):1, d = m[3]?+m[3]:1;
+    return a*r/d;
+  }
+  if ((m = s.match(/^(\d+)\/(\d+)√(\d+)$/))) return (+m[1])/(+m[2])*Math.sqrt(+m[3]);
+  return NaN;
+}
+const same = (a,b) => { const x=valueOf(a), y=valueOf(b); return isFinite(x) && Math.abs(x-y) < 1e-9*Math.max(1,Math.abs(y)); };
+
+/* ---------- 화면 ---------- */
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+const $ = id => document.getElementById(id);
+
+function drawHearts(){ $("hearts").innerHTML = Array.from({length:MAX_HEART},(_,i)=> i<hearts ? `<span>❤️</span>` : `<span class="xh"><span class="lost">❤️</span></span>`).join(""); }
+function drawRoom(){
+  const p = killed / QUESTIONS.length;
+  // 창문이 점점 가까워짐
+  const s = .55 + p*1.15;
+  $("farWindow").setAttribute("transform", `translate(${450+p*120},${130}) scale(${s})`);
+  // 바닥 줄 (앞으로 이동하는 느낌)
+  let lines = "";
+  for (let i=0;i<6;i++){ const t=((i*60+killed*30)%360)/360; const y=190+t*60; const x1=250-t*250, x2=650+t*250; lines += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>`; }
+  $("floorLines").innerHTML = lines;
+  $("prog").style.width = (p*100)+"%";
+}
+function setAnsBox(state, text){
+  const box = $("ansbox"); box.className = "ansbox" + (state?" "+state:"");
+  $("ansVal").textContent = text;
+}
+
+function startGame(){
+  qi = 0; score = 0; hearts = MAX_HEART; killed = 0; results = [];
+  $("score").textContent = 0; drawHearts(); drawRoom();
+  show("s-play"); loadQ();
+}
+
+function loadQ(){
+  const q = QUESTIONS[qi];
+  input = ""; busy = false;
+  $("ansLab").textContent = q.label + " :"; $("ansUnit").textContent = q.unit; setAnsBox("", "");
+  $("lv").textContent = "난이도 " + LV_NAME[q.lv]; $("lv").className = "lv l" + q.lv;
+  $("qno").textContent = `문제 ${qi+1}`;
+  $("qtext").textContent = q.text;
+  $("qcount").textContent = `모기 ${qi+1} / ${QUESTIONS.length}`;
+  $("fig").innerHTML = q.fig ? `<img src="${q.fig}" alt="문제 ${qi+1} 그림">` : figFor(qi);
+  // 모기 등장
+  const m = $("mosq"); m.classList.remove("dead","zoom");
+  m.style.transition = "none"; m.style.left = "102%"; m.style.top = (15+Math.random()*30)+"%";
+  $("tri").innerHTML = "";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    m.style.transition = "";
+    const apex = q.tri ? drawSceneTriangle(q) : null;
+    if (apex){ m.style.left = (apex[0]-23)+"px"; m.style.top = (apex[1]-30)+"px"; }
+    else m.style.left = (58+Math.random()*20)+"%";
+  }));
+  $("sprayOk").classList.remove("on"); $("sprayBad").classList.remove("on");
+  document.querySelectorAll("#pad button").forEach(b=>b.disabled=false);
+  qStart = performance.now();
+  clearInterval(timerId); timerId = setInterval(tick, 100); tick();
+}
+
+/* 스토리보드 3: 에프킬라 끝 → 모기까지 직각삼각형을 장면 위에 그림 */
+function drawSceneTriangle(q){
+  const st = $("stage").getBoundingClientRect(), pr = $("player").getBoundingClientRect();
+  const sw = st.width, sh = st.height;
+  const nx = pr.right - st.left - 2, ny = pr.top - st.top + pr.height*0.4;
+  const maxW = sw - nx - 70, maxH = ny - 30;
+  const sc = Math.min(maxW/q.tri[0], maxH/q.tri[1]);
+  const W = q.tri[0]*sc, H = q.tri[1]*sc;
+  const ax = nx, ay = ny, cx = nx+W, cy = ny, bx = cx, by = ny-H;
+  const ang = Math.atan2(H,W), r = Math.min(40, W*0.35);
+  const ex = ax + r*Math.cos(ang), ey = ay - r*Math.sin(ang);
+  const svg = $("tri"); svg.setAttribute("viewBox", `0 0 ${sw} ${sh}`);
+  const t = (x,y,s,c,anc="middle") => `<text x="${x}" y="${y}" fill="${c}" font-size="18" font-weight="800" text-anchor="${anc}" font-family="Pretendard,sans-serif">${s}</text>`;
+  svg.innerHTML = `
+    <polygon points="${ax},${ay} ${cx},${cy} ${bx},${by}" fill="rgba(127,168,255,.08)" stroke="#e8eeff" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M${cx-12} ${cy} L${cx-12} ${cy-12} L${cx} ${cy-12}" fill="none" stroke="#e8eeff" stroke-width="2"/>
+    <path d="M${ax+r} ${ay} A${r} ${r} 0 0 0 ${ex} ${ey}" fill="none" stroke="#ffd34d" stroke-width="2.5"/>
+    ${t(ax+r+6, ay-6, "x°", "#ffd34d", "start")}
+    ${t((ax+cx)/2, cy+22, q.tri[2], "#e8eeff")}
+    ${t(cx+10, (cy+by)/2+6, q.tri[3], "#e8eeff", "start")}`;
+  return [bx, by];
+}
+
+function tick(){
+  if (busy) return;
+  const q = QUESTIONS[qi], lim = LIMIT[q.lv];
+  const el = (performance.now()-qStart)/1000, left = Math.max(0, lim-el);
+  $("tfill").style.width = (left/lim*100)+"%";
+  $("tbar").className = "tbar" + (left<=lim*0.2?" low": el>lim/2?" half":"");
+  $("tleft").textContent = el <= lim/2 ? `⭐⭐ 2점 구간 · ${left.toFixed(1)}초` : `⭐ 1점 구간 · ${left.toFixed(1)}초`;
+  if (left <= 0) miss(true);
+}
+
+function key(k){
+  if (busy) return;
+  if (k==="back") input = input.slice(0,-1);
+  else if (k==="clear") input = "";
+  else if (input.length < 12) input += k;
+  setAnsBox("", input);
+}
+document.addEventListener("keydown", e=>{
+  if (!$("s-play").classList.contains("on") || busy) return;
+  if (/^[0-9]$/.test(e.key)) key(e.key);
+  else if (e.key==="/") key("/");
+  else if (e.key==="r" || e.key==="R" || e.key==="v" || e.key==="V") key("√");
+  else if (e.key==="Backspace") key("back");
+  else if (e.key==="Enter") fire();
+});
+
+function fire(){
+  if (busy || !input) return;
+  const q = QUESTIONS[qi];
+  if (same(input, q.ans)) hit(); else miss(false);
+}
+
+function popText(txt, color, x, y){
+  const p = document.createElement("div"); p.className="pop"; p.textContent=txt; p.style.color=color; p.style.left=x; p.style.top=y;
+  $("stage").appendChild(p); setTimeout(()=>p.remove(), 1200);
+}
+
+/* 4. 정답 — 에프킬라로 모기를 맞히고 앞으로 이동 */
+function hit(){
+  busy = true; clearInterval(timerId);
+  document.querySelectorAll("#pad button").forEach(b=>b.disabled=true);
+  const q = QUESTIONS[qi], el = (performance.now()-qStart)/1000;
+  const pts = el <= LIMIT[q.lv]/2 ? 2 : 1;
+  score += pts; $("score").textContent = score;
+  results.push({ok:true, pts});
+  setAnsBox("right", input);
+  const m = $("mosq"), st = $("stage").getBoundingClientRect(), mr = m.getBoundingClientRect();
+  const tx = (mr.left - st.left + mr.width/2)/st.width*900, ty = (mr.top - st.top + mr.height/2)/st.height*250;
+  $("sprayOkLines").innerHTML = [-12,-4,4,12].map(d=>`<path d="M120 ${150+d/2} Q${(120+tx)/2} ${(150+ty)/2+d*2} ${tx-10} ${ty+d}"/>`).join("");
+  $("sprayOk").classList.add("on");
+  setTimeout(()=>{
+    m.classList.add("dead");
+    const pf = document.createElement("div"); pf.className="puff"; pf.textContent="💀";
+    pf.style.left=(mr.left-st.left)+"px"; pf.style.top=(mr.top-st.top-40)+"px"; $("stage").appendChild(pf); setTimeout(()=>pf.remove(),1300);
+    popText(`+${pts}점!`, "#3ddc84", (mr.left-st.left+40)+"px", (mr.top-st.top-10)+"px");
+  }, 250);
+  setTimeout(()=>{
+    $("sprayOk").classList.remove("on"); $("tri").innerHTML = ""; killed++; drawRoom();
+    const pl = $("player"), pr = pl.getBoundingClientRect(), d = $("dash");
+    d.style.left = (pr.left-st.left-36)+"px"; d.style.top = (pr.top-st.top+pr.height-50)+"px";
+    d.classList.remove("on"); void d.offsetWidth; d.classList.add("on");
+    pl.style.transform = "translateX(18px)"; setTimeout(()=>pl.style.transform="", 600);
+  }, 900);
+  setTimeout(next, 1900);
+}
+
+/* 5. 오답 — 엉뚱한 곳에 쏘고, 모기가 날아와 물기. 답 칸에 옳은 답 표시 */
+function miss(timeout){
+  busy = true; clearInterval(timerId);
+  document.querySelectorAll("#pad button").forEach(b=>b.disabled=true);
+  const q = QUESTIONS[qi];
+  results.push({ok:false, pts:0});
+  if (!timeout){ $("sprayBad").classList.add("on"); const m=$("mosq"); m.style.left="42%"; m.style.top="4%"; }
+  setTimeout(()=>{
+    $("sprayBad").classList.remove("on");
+    $("tri").innerHTML = "";
+    const m = $("mosq"); m.classList.add("zoom"); m.style.left = "13%"; m.style.top = "35%";
+  }, timeout?0:500);
+  setTimeout(()=>{
+    hearts--; drawHearts();
+    $("flash").classList.remove("on"); void $("flash").offsetWidth; $("flash").classList.add("on");
+    popText(timeout?"시간 초과! 물렸다!":"물렸다!", "#ff4d6d", "14%", "18%");
+    $("ansUnit").textContent = ""; setAnsBox("wrong", "정답 " + q.ans + (q.unit||""));
+  }, timeout?700:1200);
+  setTimeout(()=>{
+    const m = $("mosq"); m.classList.remove("zoom"); m.style.left = "110%"; m.style.top = "10%";
+  }, timeout?1500:2000);
+  setTimeout(()=>{ if (hearts<=0) end(false); else next(); }, timeout?3200:3600);
+}
+
+function next(){
+  qi++;
+  if (qi >= QUESTIONS.length) end(true); else loadQ();
+}
+
+/* 6. 결과 */
+function windowPane(x, y, w, h, latch){
+  // 창틀 하나: 갈색 틀, 2×2 칸, 어두운 유리에 빗금, 노란 별
+  let hatch = "";
+  for (let k=-h; k<w; k+=26) hatch += `<line x1="${x+k}" y1="${y}" x2="${x+k+h}" y2="${y+h}"/>`;
+  const id = "clip"+x;
+  return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#0c1640"/>
+    <g clip-path="url(#${id})" stroke="#1d2a66" stroke-width="9">${hatch}</g>
+    <g fill="none" stroke="#8b5a2b" stroke-width="14" stroke-linejoin="round">
+      <rect x="${x}" y="${y}" width="${w}" height="${h}"/>
+      <line x1="${x+w/2}" y1="${y}" x2="${x+w/2}" y2="${y+h}" stroke-width="9"/>
+      <line x1="${x}" y1="${y+h/2}" x2="${x+w}" y2="${y+h/2}" stroke-width="9"/>
+    </g>
+    ${latch ? `<rect x="${x+w-62}" y="${y+22}" width="26" height="74" rx="11" fill="#9aa2b4" transform="rotate(-18 ${x+w-49} ${y+59})"/>` : ""}`;
+}
+const sparkle = (x,y,s=1) => `<path transform="translate(${x},${y}) scale(${s})" d="M0 -14 L4 -4 L14 0 L4 4 L0 14 L-4 4 L-14 0 L-4 -4Z" fill="#ffd34d"/>`;
+
+function end(win){
+  clearInterval(timerId);
+  const art = $("resultArt"), word = $("resultWord");
+  word.classList.remove("show");
+  if (win){
+    // 스토리보드 6: 두 팔이 양쪽 창문을 밀어 닫는 장면
+    art.innerHTML = `
+      <rect width="900" height="640" fill="#0b1230"/>
+      <g class="pane" id="paneL" style="transform:translateX(-150px)">
+        ${windowPane(110, 40, 340, 400, false)}
+        ${sparkle(170,110)} ${sparkle(240,330,.8)} ${sparkle(380,200,.9)}
+        <path d="M-40 660 C40 520 150 400 250 300 L330 250 C350 238 372 250 368 272 L340 330 C300 380 210 470 130 660 Z" fill="#1c2658" stroke="#7d8fe0" stroke-width="5"/>
+      </g>
+      <g class="pane" id="paneR" style="transform:translateX(150px)">
+        ${windowPane(450, 40, 340, 400, true)}
+        ${sparkle(520,140)} ${sparkle(600,300,.85)} ${sparkle(700,360,.8)}
+        <path d="M940 660 C860 520 750 400 650 300 L570 250 C550 238 528 250 532 272 L560 330 C600 380 690 470 770 660 Z" fill="#1c2658" stroke="#7d8fe0" stroke-width="5"/>
+      </g>`;
+    word.textContent = "클리어!"; word.className = "result-word hand win";
+    $("summary").textContent = `창문을 닫았어요! 모기 ${results.filter(r=>r.ok).length}마리를 잡고, ${MAX_HEART-hearts}번 물렸어요.`;
+  } else {
+    art.innerHTML = `
+      <rect width="900" height="640" fill="#0b1230"/>
+      <g class="pane" id="paneL" style="transform:translateX(-150px)">${windowPane(110, 40, 340, 400, false)}</g>
+      <g class="pane" id="paneR" style="transform:translateX(150px)">${windowPane(450, 40, 340, 400, true)}</g>
+      ${[[260,250],[420,190],[560,300],[680,220],[350,380],[600,420]].map(([x,y])=>`<g transform="translate(${x},${y}) scale(1.6)" fill="#d6dcff"><ellipse rx="14" ry="6"/><ellipse cx="2" cy="-9" rx="6" ry="9" opacity=".5"/><line x1="-14" y1="0" x2="-24" y2="4" stroke="#d6dcff" stroke-width="2"/></g>`).join("")}`;
+    word.textContent = "게임 오버"; word.className = "result-word hand lose";
+    $("summary").textContent = `모기에게 3번 물렸어요... 모기 ${results.filter(r=>r.ok).length}마리를 잡았어요.`;
+  }
+  $("total").textContent = score;
+  show("s-result");
+  if (win) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    $("paneL").style.transform = "translateX(0)"; $("paneR").style.transform = "translateX(0)";
+  }));
+  void word.offsetWidth; word.classList.add("show");
+}
+function restart(){ show("s-start"); }
+</script>
+</body>
+</html>
