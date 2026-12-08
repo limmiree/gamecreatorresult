@@ -135,9 +135,14 @@
   .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
   .frac>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
   .rad{border-top:2px solid currentColor;padding:0 1px}
+  body{flex-direction:column;gap:8px}
+  .home-bar{width:100%;max-width:1000px;display:flex}
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#fff;border:2px solid currentColor;background:rgba(0,0,0,.18);font-family:Pretendard,sans-serif}
+  .home-btn:hover{background:rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
+<div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
 <div id="game">
 
   <!-- 1. 시작 화면 -->
@@ -234,7 +239,7 @@
       <div class="big hand" id="finalTitle"></div>
       <div class="hand" style="font-size:26px" id="finalMsg"></div>
       <div class="stat-row" id="finalStats"></div>
-      <div style="display:flex;gap:12px"><button class="box-btn hand" onclick="startGame()">다시 하기</button><button class="box-btn hand" onclick="show('s-start')">처음으로</button></div>
+      <div style="display:flex;gap:12px"><button class="box-btn hand" onclick="startGame()">다시 하기</button><button class="box-btn hand" onclick="show('s-start')">게임 첫 화면</button></div>
     </div>
   </section>
 
@@ -243,7 +248,7 @@
     <div class="center">
       <div style="font-size:70px">🔒</div>
       <div class="big hand">오늘은 문을 닫았어요</div>
-      <div class="hand" style="font-size:24px">이 창을 닫거나 브라우저의 뒤로 가기를 눌러 주세요.</div>
+      <div class="hand" style="font-size:24px">위의 🏠 처음으로를 누르면 게임 목록으로 돌아가요.</div>
       <button class="box-btn hand" onclick="show('s-start')">다시 열기</button>
     </div>
   </section>

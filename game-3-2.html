@@ -120,9 +120,14 @@
   .retry{position:absolute;right:22px;bottom:20px}
   .summary{font-size:15px;color:var(--muted)}
   .retry{background:rgba(11,18,48,.85)!important}
+  body{flex-direction:column;gap:8px}
+  .home-bar{width:100%;max-width:980px;display:flex}
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#e8eeff;border:2px solid currentColor;background:rgba(0,0,0,.18);font-family:Pretendard,sans-serif}
+  .home-btn:hover{background:rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
+<div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
 <div id="game">
 
   <!-- 1. 시작 화면 -->
