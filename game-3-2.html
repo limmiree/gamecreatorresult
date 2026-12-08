@@ -124,9 +124,15 @@
   .home-bar{width:100%;max-width:980px;display:flex}
   .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#e8eeff;border:2px solid currentColor;background:rgba(0,0,0,.18);font-family:Pretendard,sans-serif}
   .home-btn:hover{background:rgba(0,0,0,.3)}
+  /* ---- 접속 기기 화면에 자동 맞춤 ---- */
+  #fit{width:100%;max-width:980px;display:flex;flex-direction:column;gap:8px}
+  body.fitmode{display:block;padding:0;overflow:hidden;height:100vh;height:100dvh}
+  body.fitmode #fit{position:absolute;left:50%;top:50%;width:980px;max-width:none;transform-origin:center center}
+  body.fitmode #game{max-width:none}
 </style>
 </head>
 <body>
+<div id="fit">
 <div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
 <div id="game">
 
@@ -269,6 +275,7 @@
     <button class="btn hand retry" style="border-color:var(--muted);color:var(--muted)" onclick="restart()">다시하기</button>
   </section>
 </div>
+</div><!-- /#fit -->
 
 <script>
 /* =========================================================
@@ -421,11 +428,16 @@ function loadQ(){
   clearInterval(timerId); timerId = setInterval(tick, 100); tick();
 }
 
+/* 무대 안에서의 위치 (화면 크기 자동 맞춤으로 확대·축소돼도 정확하도록) */
+function box(el){
+  const stg = $("stage"), st = stg.getBoundingClientRect(), r = el.getBoundingClientRect(), k = st.width / stg.offsetWidth || 1;
+  return {left:(r.left-st.left)/k, top:(r.top-st.top)/k, width:r.width/k, height:r.height/k, right:(r.right-st.left)/k};
+}
 /* 스토리보드 3: 에프킬라 끝 → 모기까지 직각삼각형을 장면 위에 그림 */
 function drawSceneTriangle(q){
-  const st = $("stage").getBoundingClientRect(), pr = $("player").getBoundingClientRect();
-  const sw = st.width, sh = st.height;
-  const nx = pr.right - st.left - 2, ny = pr.top - st.top + pr.height*0.4;
+  const pr = box($("player"));
+  const sw = $("stage").offsetWidth, sh = $("stage").offsetHeight;
+  const nx = pr.right - 2, ny = pr.top + pr.height*0.4;
   const maxW = sw - nx - 70, maxH = ny - 30;
   const sc = Math.min(maxW/q.tri[0], maxH/q.tri[1]);
   const W = q.tri[0]*sc, H = q.tri[1]*sc;
@@ -490,20 +502,20 @@ function hit(){
   score += pts; $("score").textContent = score;
   results.push({ok:true, pts});
   setAnsBox("right", input);
-  const m = $("mosq"), st = $("stage").getBoundingClientRect(), mr = m.getBoundingClientRect();
-  const tx = (mr.left - st.left + mr.width/2)/st.width*900, ty = (mr.top - st.top + mr.height/2)/st.height*250;
+  const m = $("mosq"), mr = box(m), sw = $("stage").offsetWidth, sh = $("stage").offsetHeight;
+  const tx = (mr.left + mr.width/2)/sw*900, ty = (mr.top + mr.height/2)/sh*250;
   $("sprayOkLines").innerHTML = [-12,-4,4,12].map(d=>`<path d="M120 ${150+d/2} Q${(120+tx)/2} ${(150+ty)/2+d*2} ${tx-10} ${ty+d}"/>`).join("");
   $("sprayOk").classList.add("on");
   setTimeout(()=>{
     m.classList.add("dead");
     const pf = document.createElement("div"); pf.className="puff"; pf.textContent="💀";
-    pf.style.left=(mr.left-st.left)+"px"; pf.style.top=(mr.top-st.top-40)+"px"; $("stage").appendChild(pf); setTimeout(()=>pf.remove(),1300);
-    popText(`+${pts}점!`, "#3ddc84", (mr.left-st.left+40)+"px", (mr.top-st.top-10)+"px");
+    pf.style.left=mr.left+"px"; pf.style.top=(mr.top-40)+"px"; $("stage").appendChild(pf); setTimeout(()=>pf.remove(),1300);
+    popText(`+${pts}점!`, "#3ddc84", (mr.left+40)+"px", (mr.top-10)+"px");
   }, 250);
   setTimeout(()=>{
     $("sprayOk").classList.remove("on"); $("tri").innerHTML = ""; killed++; drawRoom();
-    const pl = $("player"), pr = pl.getBoundingClientRect(), d = $("dash");
-    d.style.left = (pr.left-st.left-36)+"px"; d.style.top = (pr.top-st.top+pr.height-50)+"px";
+    const pl = $("player"), pr = box(pl), d = $("dash");
+    d.style.left = (pr.left-36)+"px"; d.style.top = (pr.top+pr.height-50)+"px";
     d.classList.remove("on"); void d.offsetWidth; d.classList.add("on");
     pl.style.transform = "translateX(18px)"; setTimeout(()=>pl.style.transform="", 600);
   }, 900);
@@ -594,6 +606,23 @@ function end(win){
   void word.offsetWidth; word.classList.add("show");
 }
 function restart(){ show("s-start"); }
+
+/* ---- 접속 기기 화면에 자동 맞춤: 게임 전체가 한 화면에 보이도록 확대·축소 ---- */
+(function(){
+  const fit = document.getElementById("fit");
+  function fitGame(){
+    // 세로로 긴 좁은 휴대폰은 화면 폭에 맞춘 세로 배치(스크롤) 사용
+    const narrow = innerWidth < 700 && innerHeight > innerWidth;
+    document.body.classList.toggle("fitmode", !narrow);
+    if (narrow){ fit.style.transform = ""; return; }
+    const s = Math.min((innerWidth-16)/fit.offsetWidth, (innerHeight-16)/fit.offsetHeight, 2);
+    fit.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  addEventListener("resize", fitGame);
+  addEventListener("orientationchange", ()=>setTimeout(fitGame,200));
+  if (window.ResizeObserver) new ResizeObserver(fitGame).observe(fit);
+  fitGame();
+})();
 </script>
 </body>
 </html>

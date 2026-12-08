@@ -123,9 +123,15 @@
   .home-bar{width:100%;max-width:960px;display:flex}
   .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#2a2140;border:2px solid currentColor;background:rgba(0,0,0,.18);font-family:Pretendard,sans-serif}
   .home-btn:hover{background:rgba(0,0,0,.3)}
+  /* ---- 접속 기기 화면에 자동 맞춤 ---- */
+  #fit{width:100%;max-width:960px;display:flex;flex-direction:column;gap:8px}
+  body.fitmode{display:block;padding:0;overflow:hidden;height:100vh;height:100dvh}
+  body.fitmode #fit{position:absolute;left:50%;top:50%;width:960px;max-width:none;transform-origin:center center}
+  body.fitmode #game{max-width:none}
 </style>
 </head>
 <body>
+<div id="fit">
 <div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
 <div id="game">
 
@@ -265,6 +271,7 @@
     </div>
   </section>
 </div>
+</div><!-- /#fit -->
 
 <script>
 /* ---------- 학생 기획서의 문제 (30306 김예지) ---------- */
@@ -426,6 +433,23 @@ function bake(){
     show("s-result");
   }, 1800);
 }
+
+/* ---- 접속 기기 화면에 자동 맞춤: 게임 전체가 한 화면에 보이도록 확대·축소 ---- */
+(function(){
+  const fit = document.getElementById("fit");
+  function fitGame(){
+    // 세로로 긴 좁은 휴대폰은 화면 폭에 맞춘 세로 배치(스크롤) 사용
+    const narrow = innerWidth < 700 && innerHeight > innerWidth;
+    document.body.classList.toggle("fitmode", !narrow);
+    if (narrow){ fit.style.transform = ""; return; }
+    const s = Math.min((innerWidth-16)/fit.offsetWidth, (innerHeight-16)/fit.offsetHeight, 2);
+    fit.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  addEventListener("resize", fitGame);
+  addEventListener("orientationchange", ()=>setTimeout(fitGame,200));
+  if (window.ResizeObserver) new ResizeObserver(fitGame).observe(fit);
+  fitGame();
+})();
 </script>
 </body>
 </html>
