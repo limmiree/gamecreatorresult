@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>풍선 팡팡 | 2반 수학 게임</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5.0.0/700.css">
+<style>
+  :root{--sky:#bfe6ff;--sky2:#e9f7ff;--ink:#1d2a44;--red:#ef4b5b;--blue:#3d8bfd;--yellow:#ffd34d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:#8fd0f5;color:var(--ink);overflow:hidden;height:100vh;height:100dvh}
+  .hand{font-family:"Gaegu",Pretendard,sans-serif;font-weight:700}
+  #fit{position:absolute;left:50%;top:50%;width:960px;display:flex;flex-direction:column;gap:8px;transform-origin:center center}
+  .home-bar{display:flex}
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:var(--ink);border:2px solid var(--ink);background:rgba(255,255,255,.6)}
+  #game{width:960px;height:640px;position:relative;overflow:hidden;border:4px solid var(--ink);border-radius:20px;background:linear-gradient(var(--sky) 0%,var(--sky2) 100%)}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  button{font-family:inherit;cursor:pointer}
+  .cloud{position:absolute;background:#fff;border-radius:999px;opacity:.85}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .cloud::before{width:60%;height:160%;left:15%;top:-70%}
+  .cloud::after{width:40%;height:130%;right:12%;top:-45%}
+
+  /* 풍선 (공통) */
+  .bal{position:absolute;width:110px;height:180px;cursor:crosshair;user-select:none}
+  .bal svg{width:100%;height:100%;overflow:visible}
+  .bal .q{position:absolute;left:0;right:0;top:22px;height:78px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:17px;line-height:1.2;padding:0 10px;color:var(--ink)}
+  .bal.big{width:150px;height:220px}
+  .bal.big .q{top:14px;height:120px;font-size:13px;flex-direction:column}
+  .bal.big .q svg{width:96px;height:64px}
+  .float{animation:sway 2.4s ease-in-out infinite}
+  @keyframes sway{50%{transform:translateX(8px) rotate(3deg)}}
+
+  /* 1. 시작 */
+  .start-title{position:absolute;top:250px;left:0;right:0;text-align:center;font-size:96px;color:#fff;text-shadow:5px 5px 0 var(--ink)}
+  .start-btn{position:absolute;left:50%;top:410px;transform:translateX(-50%) rotate(-1deg);width:420px;padding:12px;background:#fff;border:4px solid var(--ink);border-radius:6px;font-size:44px;box-shadow:6px 6px 0 var(--ink)}
+  .start-btn:hover{background:#fff6cc}
+
+  /* 2. 규칙 */
+  .rules{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:60px;line-height:1.5}
+  .rules-sub{position:absolute;left:0;right:0;top:330px;text-align:center;font-size:18px;line-height:1.9;color:#3a4a66}
+  .rules-sub b{color:var(--red)}
+  .go-btn{position:absolute;right:120px;bottom:90px;font-size:44px;padding:6px 24px;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink)}
+  .go-btn:hover{background:#fff6cc}
+
+  /* 3. 플레이 */
+  .hud{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:20px;padding:0 20px;z-index:10;font-weight:900;font-size:20px}
+  .hud .score b{font-size:30px;color:var(--red)}
+  .hud .miss{display:flex;gap:6px;align-items:center}
+  .hud .miss i{width:24px;height:24px;border-radius:50%;border:3px solid var(--ink);background:#fff;display:inline-block;position:relative}
+  .hud .miss i.x{background:#ffd5d9}
+  .hud .miss i.x::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--red)}
+  .progress{flex:1;height:14px;border:3px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--red);transition:width .3s}
+  #field{position:absolute;left:0;right:0;top:0;bottom:120px;overflow:hidden}
+  #shooter{position:absolute;left:40px;bottom:112px;width:110px;height:130px;z-index:6;pointer-events:none}
+  #gun{transform-origin:62px 62px;transition:transform .15s}
+  #shot{position:absolute;inset:0;pointer-events:none;z-index:7}
+  .ammo-bar{position:absolute;left:0;right:0;bottom:0;height:120px;background:#fff;border-top:4px solid var(--ink);display:flex;align-items:center;gap:8px;padding:0 14px 0 170px;z-index:8}
+  .ammo-bar .lab{position:absolute;left:14px;top:12px;width:140px;font-size:14px;font-weight:800;line-height:1.4}
+  .ammo-bar .lab b{display:block;font-size:22px;color:var(--red);min-height:30px}
+  .ammo{flex:1;height:74px;border:3px solid var(--ink);border-radius:12px;background:#f2f9ff;font-size:22px;font-weight:900;color:var(--ink);box-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center}
+  .ammo:hover{background:#e0f1ff}
+  .ammo.sel{background:var(--yellow);transform:translateY(-4px)}
+  .tip{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:16px;font-weight:800;color:#3a4a66;z-index:9;pointer-events:none}
+  .burst{position:absolute;pointer-events:none;z-index:9}
+  .plus{position:absolute;font-size:34px;font-weight:900;color:var(--red);pointer-events:none;z-index:9;animation:plus .9s forwards}
+  @keyframes plus{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-50px)}}
+  .bal.xmark{pointer-events:none}
+  .bal.xmark .q{opacity:.35}
+
+  /* 6. 결과 */
+  .res-word{position:absolute;left:0;right:0;top:262px;text-align:center;font-size:140px;line-height:1}
+  .res-word.win{color:var(--ink)}
+  .res-word.lose{color:var(--red)}
+  .res-info{position:absolute;left:0;right:0;top:420px;text-align:center;font-size:22px;font-weight:800;color:#3a4a66}
+  .again{position:absolute;left:50%;top:480px;transform:translateX(-50%) rotate(1deg);width:360px;padding:10px;background:#fff;border:4px solid var(--ink);border-radius:6px;font-size:40px;box-shadow:6px 6px 0 var(--ink)}
+  .again:hover{background:#fff6cc}
+</style>
+</head>
+<body>
+<div id="fit">
+<div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
+<div id="game">
+  <div class="cloud" style="width:150px;height:40px;left:80px;top:150px"></div>
+  <div class="cloud" style="width:200px;height:50px;left:640px;top:90px"></div>
+  <div class="cloud" style="width:120px;height:34px;left:420px;top:300px;opacity:.6"></div>
+
+  <!-- 1. 시작 화면 -->
+  <section class="screen on" id="s-start">
+    <div id="startBalloons"></div>
+    <div class="start-title hand">풍선 팡팡</div>
+    <button class="start-btn hand" onclick="show('s-rules')">시작</button>
+  </section>
+
+  <!-- 2. 규칙 안내 -->
+  <section class="screen" id="s-rules">
+    <div class="rules hand">시간 안에 풍선을 맞춰서<br>점수를 획득하세요</div>
+    <div class="rules-sub">
+      ① 아래에서 <b>답</b>을 골라 장전하고 → ② 그 답이 맞는 <b>문제 풍선</b>을 눌러 쏘세요<br>
+      풍선을 터트릴 때마다 <b>1점</b> · <b>30점</b>을 얻으면 성공!<br>
+      틀린 풍선을 쏘거나 풍선이 하늘로 날아가면 놓친 풍선 1개 · <b>3개</b> 놓치면 실패
+    </div>
+    <button class="go-btn hand" onclick="startGame()">시작</button>
+  </section>
+
+  <!-- 3~5. 플레이 화면 -->
+  <section class="screen" id="s-play">
+    <div id="field"></div>
+    <svg id="shot" viewBox="0 0 960 640"></svg>
+    <div class="hud">
+      <span class="score">점수 <b id="score">0</b> / 30</span>
+      <div class="progress"><i id="prog" style="width:0%"></i></div>
+      <span class="miss">놓친 풍선 <span id="miss"></span></span>
+    </div>
+    <div class="tip" id="tip">아래에서 답을 골라 장전하세요!</div>
+    <svg id="shooter" viewBox="0 0 110 130">
+      <!-- 총 쏘는 사람 -->
+      <g stroke="#1d2a44" stroke-width="5" stroke-linecap="round" fill="none">
+        <circle cx="40" cy="30" r="17" fill="#fff"/>
+        <line x1="40" y1="47" x2="40" y2="92"/>
+        <line x1="40" y1="92" x2="24" y2="126"/><line x1="40" y1="92" x2="56" y2="126"/>
+      </g>
+      <path d="M25 18 q15 -16 32 0 z" fill="#ef4b5b" stroke="#1d2a44" stroke-width="3"/>
+      <g id="gun">
+        <line x1="40" y1="62" x2="62" y2="62" stroke="#1d2a44" stroke-width="5" stroke-linecap="round"/>
+        <rect x="56" y="54" width="46" height="14" rx="4" fill="#3d8bfd" stroke="#1d2a44" stroke-width="3"/>
+        <rect x="60" y="66" width="10" height="14" rx="2" fill="#1d2a44"/>
+      </g>
+    </svg>
+    <div class="ammo-bar" id="ammoBar"><div class="lab">장전한 답<b id="loaded">-</b></div></div>
+  </section>
+
+  <!-- 6. 결과 화면 -->
+  <section class="screen" id="s-result">
+    <div id="resBalloons"></div>
+    <div class="res-word hand" id="resWord"></div>
+    <div class="res-info" id="resInfo"></div>
+    <button class="again hand" onclick="startGame()">다시하기</button>
+  </section>
+</div>
+</div>
+
+<script>
+/* =========================================================
+   문제 (30215 이선우 기획서) — 삼각비 특수각
+   ========================================================= */
+const F = (a,b)=>`<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05"><span style="border-bottom:2px solid currentColor;padding:0 2px">${a}</span><span>${b}</span></span>`;
+const R = n=>`√<span style="border-top:2px solid currentColor">${n}</span>`;
+const ANSWERS = {
+  "r2/2":F(R(2),2), "r3/3":F(R(3),3), "1/2":F(1,2), "1":"1", "r2":R(2), "1+r2":`1+${R(2)}`, "2r3/3":F(`2${R(3)}`,3),
+  "r3/2":F(R(3),2), "r3":R(3)          // 헷갈리기 쉬운 보기
+};
+const AMMO_ORDER = ["1/2","r2/2","r3/2","r3/3","1","r2","r3","2r3/3","1+r2"];
+
+// 7번(상) 그림: 밑변 2, 한 각 30°인 직각삼각형 → 넓이 = ½ × 2 × 2tan30° = 2√3/3
+const FIG7 = `<svg viewBox="0 0 120 80"><polygon points="12,66 102,66 102,14" fill="#fff" stroke="#1d2a44" stroke-width="3"/>
+  <path d="M102 66 h-9 v-9 h9" fill="none" stroke="#1d2a44" stroke-width="2"/>
+  <path d="M34 66 A22 22 0 0 0 31 55" fill="none" stroke="#ef4b5b" stroke-width="2.5"/>
+  <text x="38" y="61" font-size="12" font-weight="900" fill="#ef4b5b">30°</text>
+  <text x="57" y="79" font-size="13" font-weight="900" fill="#1d2a44">2</text></svg>`;
+
+const PROBLEMS = [
+  {id:1, lv:1, q:"sin 45°", a:"r2/2"},
+  {id:2, lv:1, q:"tan 30°", a:"r3/3"},
+  {id:3, lv:1, q:"cos 60°", a:"1/2"},
+  {id:4, lv:2, q:"sin 30°<br>+ cos 60°", a:"1"},
+  {id:5, lv:2, q:"tan 45°<br>+ cos 90°", a:"1"},
+  {id:6, lv:2, q:"sin 45°<br>+ cos 45°", a:"r2"},
+  {id:7, lv:3, q:`넓이는?${FIG7}`, a:"2r3/3", big:true},
+  {id:8, lv:3, q:"sin 45°+tan 45°<br>+cos 45°", a:"1+r2"},
+];
+const GOAL = 30, MAX_MISS = 3;
+const COLORS = ["#ff6b7a","#ffb347","#ffe066","#7bd88f","#6ec6ff","#b18cff","#ff8fd1"];
+
+/* ---------- 풍선 그림 ---------- */
+function balloonSVG(color, big, x=false){
+  const w = big?150:110, h = big?220:180, r = big?72:52, cy = r+6;
+  return `<svg viewBox="0 0 ${w} ${h}">
+    <path d="M${w/2} ${cy+r} q-8 30 4 55 q10 22 -2 ${h-cy-r-55}" fill="none" stroke="#1d2a44" stroke-width="3"/>
+    <ellipse cx="${w/2}" cy="${cy}" rx="${r}" ry="${r*1.08}" fill="${color}" stroke="#1d2a44" stroke-width="4"/>
+    <path d="M${w/2-7} ${cy+r*1.08} l7 10 l7 -10 z" fill="${color}" stroke="#1d2a44" stroke-width="3"/>
+    <ellipse cx="${w/2-r*.45}" cy="${cy-r*.5}" rx="${r*.16}" ry="${r*.3}" fill="#fff" opacity=".55"/>
+    <ellipse cx="${w/2}" cy="${cy}" rx="${r*.78}" ry="${r*.62}" fill="#fff" opacity=".78"/>
+    ${x ? `<g stroke="#1d2a44" stroke-width="8" stroke-linecap="round"><line x1="${w/2-r*.7}" y1="${cy-r*.7}" x2="${w/2+r*.7}" y2="${cy+r*.7}"/><line x1="${w/2+r*.7}" y1="${cy-r*.7}" x2="${w/2-r*.7}" y2="${cy+r*.7}"/></g>` : ""}
+  </svg>`;
+}
+const $ = id=>document.getElementById(id);
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+
+/* ---------- 1. 시작 화면: 배경 풍선 ---------- */
+function decoBalloons(el){
+  el.innerHTML = [60,200,350,520,680,830].map((x,i)=>
+    `<div class="bal float" style="left:${x}px;top:${30+(i%2)*40}px;animation-delay:${i*.3}s;cursor:default">${balloonSVG(COLORS[i%COLORS.length])}</div>`).join("");
+}
+decoBalloons($("startBalloons"));
+
+/* ---------- 소리 ---------- */
+let AC=null;
+function tone(f,t,d,type="square",v=.06){ try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended")AC.resume();
+  const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(v,AC.currentTime+t); g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+t+d);
+  o.connect(g); g.connect(AC.destination); o.start(AC.currentTime+t); o.stop(AC.currentTime+t+d+.05);}catch(e){} }
+const popSnd = ()=>{ tone(900,0,.06,"square",.08); tone(300,.03,.12,"triangle",.1); };
+const badSnd = ()=>{ tone(200,0,.25,"sawtooth",.06); };
+const shotSnd = ()=>{ tone(1200,0,.05,"square",.04); };
+
+/* ---------- 게임 ---------- */
+let balloons=[], score=0, miss=0, loaded=null, running=false, lastSpawn=0, lastT=0, startAt=0, uid=0, raf=0;
+
+function startGame(){
+  balloons.forEach(b=>b.el.remove()); balloons=[]; score=0; miss=0; loaded=null; running=true; uid=0;
+  $("ammoBar").innerHTML = `<div class="lab">장전한 답<b id="loaded">-</b></div>` +
+    AMMO_ORDER.map(k=>`<button class="ammo" data-k="${k}" onclick="load('${k}')">${ANSWERS[k]}</button>`).join("");
+  $("shot").innerHTML = ""; $("tip").textContent = "아래에서 답을 골라 장전하세요!";
+  updateHud(); show("s-play");
+  startAt = performance.now(); lastSpawn = -9999; lastT = startAt;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+}
+function load(k){
+  loaded = k;
+  document.querySelectorAll(".ammo").forEach(b=>b.classList.toggle("sel", b.dataset.k===k));
+  $("loaded").innerHTML = ANSWERS[k];
+  $("tip").textContent = "이제 이 답에 맞는 문제 풍선을 눌러 쏘세요!";
+  tone(660,0,.05,"square",.03);
+}
+function updateHud(){
+  $("score").textContent = score; $("prog").style.width = (score/GOAL*100)+"%";
+  $("miss").innerHTML = Array.from({length:MAX_MISS},(_,i)=>`<i class="${i<miss?"x":""}"></i>`).join("");
+}
+function chooseProblem(){
+  // 점수가 오를수록 중·상 문제가 섞여 나옴
+  const lvMax = score < 6 ? 1 : score < 14 ? 2 : 3;
+  const pool = PROBLEMS.filter(p=>p.lv<=lvMax);
+  const weights = pool.map(p=> p.lv===lvMax ? 2 : 1);
+  let r = Math.random()*weights.reduce((a,b)=>a+b,0);
+  for (let i=0;i<pool.length;i++){ r-=weights[i]; if(r<=0) return pool[i]; }
+  return pool[0];
+}
+function spawn(){
+  const p = chooseProblem(), big = !!p.big;
+  const w = big?150:110;
+  let x, tries=0;
+  do { x = 170 + Math.random()*(960-170-w-20); tries++; } while (tries<10 && balloons.some(b=>Math.abs(b.x-x)<120 && b.y>380));
+  const el = document.createElement("div");
+  el.className = "bal" + (big?" big":"");
+  const color = pick(COLORS);
+  el.innerHTML = balloonSVG(color, big) + `<div class="q">${p.q}</div>`;
+  const b = {id:++uid, p, x, y:480, el, color, big, speed: (big?26:36) + Math.min(score,25)*1.1, wob:Math.random()*6, dead:false};
+  el.style.left = x+"px"; el.style.top = b.y+"px";
+  el.onclick = (e)=>{ e.stopPropagation(); shoot(b); };
+  $("field").appendChild(el); balloons.push(b);
+}
+function loop(t){
+  if (!running) return;
+  const dt = Math.min(.05, (t-lastT)/1000); lastT = t;
+  const gap = Math.max(1500, 3000 - score*50);
+  if (t - lastSpawn > gap && balloons.filter(b=>!b.dead).length < 5){ spawn(); lastSpawn = t; }
+  balloons.forEach(b=>{
+    if (b.dead) return;
+    b.y -= b.speed*dt;
+    const sway = Math.sin(t/600 + b.wob)*10;
+    b.el.style.top = b.y+"px"; b.el.style.left = (b.x+sway)+"px";
+    if (b.y < -(b.big?230:190)){ b.dead = true; b.el.remove(); addMiss(); }
+  });
+  balloons = balloons.filter(b=>!b.dead || b.el.isConnected);
+  raf = requestAnimationFrame(loop);
+}
+function aimAt(cx, cy){
+  // 총구 → 풍선 방향
+  const gx = 40+62, gy = 640-112-130+62;
+  const ang = Math.atan2(cy-gy, cx-gx)*180/Math.PI;
+  $("gun").style.transform = `rotate(${ang}deg)`;
+  $("shot").innerHTML = `<line x1="${gx+40*Math.cos(ang*Math.PI/180)}" y1="${gy+40*Math.sin(ang*Math.PI/180)}" x2="${cx}" y2="${cy}" stroke="#ffd34d" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 10"/>`;
+  setTimeout(()=>$("shot").innerHTML="", 160);
+}
+function shoot(b){
+  if (!running || b.dead) return;
+  if (!loaded){ $("tip").textContent = "먼저 아래에서 답을 골라 장전하세요!"; badSnd(); return; }
+  const r = b.el.getBoundingClientRect(), g = $("game").getBoundingClientRect(), k = g.width/ $("game").offsetWidth || 1;
+  const cx = (r.left-g.left)/k + (b.big?75:55), cy = (r.top-g.top)/k + (b.big?78:58);
+  aimAt(cx, cy); shotSnd();
+  if (loaded === b.p.a) pop(b, cx, cy); else wrong(b);
+}
+/* 4. 정답 — 터진 풍선 */
+function pop(b, cx, cy){
+  b.dead = true; b.el.remove(); popSnd();
+  score++; updateHud();
+  const s = document.createElement("div"); s.className = "burst"; s.style.left = (cx-60)+"px"; s.style.top = (cy-60)+"px";
+  s.innerHTML = `<svg width="120" height="120" viewBox="-60 -60 120 120">${Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2;
+    return `<path d="M${Math.cos(a)*14} ${Math.sin(a)*14} Q${Math.cos(a+.3)*30} ${Math.sin(a+.3)*30} ${Math.cos(a)*48} ${Math.sin(a)*48}" stroke="${b.color}" stroke-width="6" fill="none" stroke-linecap="round"/>`;}).join("")}
+    <line x1="0" y1="10" x2="0" y2="60" stroke="#1d2a44" stroke-width="3"/></svg>`;
+  $("s-play").appendChild(s);
+  s.animate([{transform:"scale(.4)",opacity:1},{transform:"scale(1.2)",opacity:0}],{duration:600,fill:"forwards"});
+  setTimeout(()=>s.remove(), 650);
+  const pl = document.createElement("div"); pl.className="plus hand"; pl.textContent="+1"; pl.style.left=(cx-10)+"px"; pl.style.top=(cy-40)+"px";
+  $("s-play").appendChild(pl); setTimeout(()=>pl.remove(), 950);
+  $("tip").textContent = "팡! 계속 쏘세요";
+  if (score >= GOAL) end(true);
+}
+/* 5. 오답 — X 표시 풍선 */
+function wrong(b){
+  b.dead = true; badSnd();
+  b.el.classList.add("xmark");
+  b.el.innerHTML = balloonSVG(b.color, b.big, true) + b.el.querySelector(".q").outerHTML;
+  b.el.animate([{transform:"translateY(0)"},{transform:"translateY(-40px) rotate(-8deg)",opacity:1},{transform:"translateY(-700px) rotate(10deg)",opacity:.8}],{duration:1600,easing:"ease-in",fill:"forwards"});
+  setTimeout(()=>b.el.remove(), 1600);
+  $("tip").textContent = "앗, 틀렸어요! 그 풍선은 놓쳤어요";
+  addMiss();
+}
+function addMiss(){
+  if (!running) return;
+  miss++; updateHud();
+  if (miss >= MAX_MISS) end(false);
+}
+/* 6. 결과 */
+function end(win){
+  running = false; cancelAnimationFrame(raf);
+  const sec = Math.round((performance.now()-startAt)/1000);
+  setTimeout(()=>{
+    balloons.forEach(b=>b.el.remove()); balloons=[];
+    decoBalloons($("resBalloons"));
+    $("resWord").textContent = win ? "성공!!" : "실패...";
+    $("resWord").className = "res-word hand " + (win?"win":"lose");
+    $("resInfo").textContent = `점수 ${score}점 · 놓친 풍선 ${miss}개 · 걸린 시간 ${Math.floor(sec/60)}분 ${sec%60}초`;
+    show("s-result");
+    if (win) [523,659,784,1046].forEach((f,i)=>tone(f,i*.12,.25)); else [392,330,262].forEach((f,i)=>tone(f,i*.2,.35,"triangle",.08));
+  }, 500);
+}
+
+/* ---- 접속 기기 화면에 자동 맞춤 ---- */
+(function(){
+  const fit = $("fit");
+  function fitGame(){ const s = Math.min((innerWidth-16)/fit.offsetWidth, (innerHeight-16)/fit.offsetHeight, 2); fit.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  addEventListener("resize", fitGame); addEventListener("orientationchange", ()=>setTimeout(fitGame,200));
+  if (window.ResizeObserver) new ResizeObserver(fitGame).observe(fit);
+  fitGame();
+})();
+</script>
+</body>
+</html>

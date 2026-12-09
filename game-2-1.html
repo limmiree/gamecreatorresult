@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>범인은 누구? | 2반 수학 게임</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.39.3/dist/galmuri.css">
+<style>
+  :root{--night:#1b1410;--mud:#3a2618;--brown:#5a3a22;--brown2:#7a5233;--paper:#fffdf6;--red:#d42a2a;--ink:#141018;--lamp:#ffd66b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Galmuri11","Galmuri9",monospace,"Malgun Gothic";background:#0d0a08;color:#fff;display:flex;align-items:center;justify-content:center;padding:12px;flex-direction:column;gap:8px;
+       image-rendering:pixelated}
+  .home-bar{width:100%;max-width:960px;display:flex;gap:8px}
+  .home-btn,.snd-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-weight:700;font-size:14px;text-decoration:none;color:#e9dccb;border:2px solid #e9dccb;background:rgba(0,0,0,.3);font-family:inherit;cursor:pointer}
+  .snd-btn{margin-left:auto}
+  #game{width:100%;max-width:960px;height:640px;position:relative;overflow:hidden;border:4px solid #000;background:var(--night);box-shadow:0 0 0 4px #3a2618}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  svg{shape-rendering:crispEdges}
+  button{font-family:inherit;cursor:pointer}
+  #rain{position:absolute;inset:0;pointer-events:none;z-index:50}
+
+  /* 배경 (시작·규칙 공통): 비 오는 숲길 */
+  .bg-forest{position:absolute;inset:0;background:linear-gradient(#141a24 0%,#1f2430 45%,#2b1f16 70%,#3a2618 100%)}
+  .trees{position:absolute;left:0;right:0;top:250px;height:200px;background-repeat:repeat-x;background-size:240px 200px;animation:scroll 6s linear infinite}
+  .trees.back{top:220px;opacity:.45;animation-duration:12s;filter:brightness(.6)}
+  @keyframes scroll{from{background-position-x:0}to{background-position-x:-240px}}
+  .road{position:absolute;left:0;right:0;bottom:0;height:190px;background:#2e2016;
+        background-image:repeating-linear-gradient(115deg,transparent 0 40px,rgba(150,130,110,.35) 40px 46px);animation:road 1.2s linear infinite;background-size:200% 100%}
+  @keyframes road{from{background-position-x:0}to{background-position-x:-92px}}
+  .walkers{position:absolute;left:0;right:0;bottom:70px;display:flex;justify-content:center;gap:70px}
+  .walker{width:60px;height:80px;position:relative}
+  .walker svg{position:absolute;inset:0;width:100%;height:100%}
+  .walker .f2{visibility:hidden}
+  .walking .f1{animation:f1 .5s steps(1) infinite}
+  .walking .f2{animation:f2 .5s steps(1) infinite}
+  @keyframes f1{0%{visibility:visible}50%{visibility:hidden}}
+  @keyframes f2{0%{visibility:hidden}50%{visibility:visible}}
+
+  /* 1. 시작 */
+  .title{position:absolute;top:70px;left:0;right:0;text-align:center;font-family:"Galmuri11",monospace;font-size:78px;color:#0a0a0a;letter-spacing:4px;
+         -webkit-text-stroke:2px #e9dccb;animation:jit .35s steps(2) infinite}
+  @keyframes jit{0%{text-shadow:4px 0 0 #e9dccb,-4px 4px 0 #3a2618}50%{text-shadow:-4px 0 0 #e9dccb,4px -4px 0 #3a2618}}
+  .pixels{position:absolute;top:60px;left:0;right:0;height:130px;pointer-events:none}
+  .pixels i{position:absolute;width:10px;height:10px;background:#0a0a0a;border:2px solid #e9dccb;animation:fly 1.6s steps(4) infinite}
+  @keyframes fly{0%{transform:translate(0,0)}50%{transform:translate(6px,-8px)}100%{transform:translate(0,0)}}
+  .tap{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:18px;color:#e9dccb;animation:blink 1s steps(1) infinite;z-index:5}
+  @keyframes blink{50%{opacity:0}}
+
+  /* 2. 규칙 */
+  .rule-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);width:640px;background:#fff;border:6px solid #000;box-shadow:8px 8px 0 #000;padding:26px 36px;z-index:5}
+  .rule-box h2{color:var(--red);font-size:64px;text-align:center;margin-bottom:14px;letter-spacing:8px}
+  .rule-box li{list-style:none;color:var(--red);font-size:24px;line-height:1.9}
+
+  /* 3. 마을 (플레이 지도) */
+  .hud{position:absolute;left:0;right:0;top:0;height:52px;background:#000;display:flex;align-items:center;gap:18px;padding:0 16px;font-size:18px;z-index:10;border-bottom:4px solid #3a2618}
+  .hud .t{color:var(--lamp);font-size:22px}
+  .hud .t.warn{color:#ff6b6b;animation:blink .6s steps(1) infinite}
+  .hud .r{margin-left:auto;color:#cbb;font-size:14px}
+  #map{position:absolute;left:0;right:0;top:52px;bottom:0;overflow:hidden}
+  #map > svg.town{position:absolute;inset:0;width:100%;height:100%}
+  .npc{position:absolute;width:56px;height:76px;cursor:pointer;z-index:3}
+  .npc svg{width:100%;height:100%;display:block}
+  .npc .name{position:absolute;left:50%;top:-24px;transform:translateX(-50%);background:#000;border:2px solid #e9dccb;padding:1px 6px;font-size:12px;white-space:nowrap}
+  .npc:hover .name{background:#3a2618}
+  .npc .bob{animation:bob 1s steps(2) infinite}
+  @keyframes bob{50%{transform:translateY(-3px)}}
+  .npc.out{cursor:default}
+  .npc.out svg{transform:rotate(90deg) translate(18px,0);opacity:.75}
+  .npc.out .name{opacity:.6}
+  .npc .zz{position:absolute;left:28px;top:4px;font-size:18px;animation:bob .8s steps(2) infinite}
+  .npc .role{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-size:11px;background:#d42a2a;padding:0 4px;white-space:nowrap}
+  .npc .role.cit{background:#3a6b3a}
+  #player{position:absolute;width:56px;height:76px;z-index:4;transition:left .7s steps(7),top .7s steps(7);pointer-events:none}
+  #player svg{width:100%;height:100%}
+  .sign{position:absolute;cursor:pointer;z-index:2}
+  .sign .name{position:absolute;left:50%;top:-22px;transform:translateX(-50%);background:#000;border:2px solid var(--lamp);color:var(--lamp);padding:1px 6px;font-size:12px;white-space:nowrap}
+  .sign.used{cursor:default;opacity:.7}
+  .jail{position:absolute;inset:52px 0 0 0;z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(0,0,0,.6);
+        background-image:repeating-linear-gradient(90deg,transparent 0 50px,#2b2b33 50px 64px)}
+  .jail.on{display:flex}
+  .jail .jt{background:#000;border:4px solid #d42a2a;padding:12px 22px;font-size:28px;color:#ff6b6b;text-align:center;line-height:1.5}
+
+  /* 3~4. 문제 화면 */
+  .q-bg{position:absolute;inset:0;background:#2a2c35;background-image:repeating-linear-gradient(120deg,transparent 0 46px,#8d93a3 46px 52px)}
+  .faceframe{position:absolute;left:60px;top:46px;width:150px;height:150px;background:#fff;border:6px solid #000;display:flex;align-items:center;justify-content:center}
+  .faceframe svg{width:110px;height:110px}
+  .qbox{position:absolute;left:250px;top:60px;width:640px;min-height:120px;background:#fff;border:6px solid #000;color:#000;padding:18px 24px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .qbox .who{font-size:15px;color:#555}
+  .qbox .eq{font-size:40px;font-family:"Galmuri11",monospace}
+  .qbox .eq sup{font-size:.55em}
+  .ansbox{position:absolute;left:210px;top:236px;width:560px;height:240px;background:#fff;border:6px solid #000;color:#000;padding:18px 24px;display:flex;flex-direction:column;gap:10px}
+  .ansbox label{font-size:18px}
+  .ansbox input{font-family:inherit;font-size:34px;border:4px solid #000;padding:10px 12px;width:100%;outline:none;background:#fdf8ea}
+  .ansbox input:focus{background:#fff6cc}
+  .ansbox .help{font-size:13px;color:#666;line-height:1.6}
+  .ansbox .submit{align-self:flex-end;background:#d42a2a;color:#fff;border:4px solid #000;font-size:22px;padding:8px 22px;box-shadow:4px 4px 0 #000}
+  .exit{position:absolute;right:70px;bottom:60px;background:#fff;color:#000;border:6px solid #000;border-width:6px 0 0 6px;font-size:24px;padding:10px 26px}
+  .exit:hover{background:#ffe9b0}
+  .correct-stamp{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:150px;color:var(--red);-webkit-text-stroke:4px #000;transform:rotate(-8deg) scale(0);pointer-events:none;z-index:20}
+  .correct-stamp.on{animation:stamp .5s forwards}
+  @keyframes stamp{0%{transform:rotate(-8deg) scale(2.2);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}
+  .reveal{position:absolute;left:0;right:0;top:500px;text-align:center;font-size:26px;z-index:20;display:none}
+  .reveal span{background:#000;border:4px solid #fff;padding:6px 16px}
+  .fw{position:absolute;width:8px;height:8px;z-index:19;pointer-events:none}
+
+  /* 5. 오답 / 힌트 (안내표지판) */
+  .sign-bg{position:absolute;inset:0;background:#f3ead8;background-image:repeating-linear-gradient(60deg,transparent 0 40px,#7a5233 40px 50px)}
+  .board{position:absolute;left:120px;top:70px;width:720px;height:420px;background:#8a5c34;border:8px solid #000;box-shadow:10px 10px 0 #000;display:flex;align-items:center;justify-content:center}
+  .board::before,.board::after{content:"";position:absolute;bottom:-150px;width:26px;height:150px;background:#5a3a22;border:6px solid #000}
+  .board::before{left:120px}.board::after{right:120px}
+  .poster{width:520px;min-height:280px;border:6px solid #000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;transform:rotate(-2deg);position:relative}
+  .poster::before,.poster::after{content:"";position:absolute;top:-10px;width:18px;height:18px;background:#c9c9c9;border:4px solid #000}
+  .poster::before{left:20px}.poster::after{right:20px}
+  .poster.hint{background:#fff;color:#000}
+  .poster.wrong{background:#c21f1f;color:#fff}
+  .poster .big{font-size:64px}
+  .poster .small{font-size:20px;line-height:1.6}
+  .poster.hint .big{font-size:40px}
+  .sign-exit{position:absolute;right:40px;bottom:30px}
+
+  /* 6. 결과 */
+  .res-bg{position:absolute;inset:0;background:#fff}
+  .res-box{position:absolute;background:#fff;border:5px solid #000;color:#000;font-size:24px;padding:8px 18px}
+  .res-main{left:50%;top:28px;transform:translateX(-50%);font-size:42px;padding:10px 40px;background:repeating-linear-gradient(60deg,#fff 0 14px,#f6c8c8 14px 20px)}
+  .res-main b{color:var(--red)}
+  .res-time{left:90px;top:132px}
+  .res-count{right:90px;top:132px}
+  .res-scene{position:absolute;left:0;right:0;bottom:0;height:420px}
+  .res-scene svg.sc{width:100%;height:100%}
+  .res-actor{position:absolute;width:64px;height:88px}
+  .res-actor svg{width:100%;height:100%}
+  .res-tap{position:absolute;top:10px;right:14px;text-align:right;color:#000;font-size:16px;animation:blink 1s steps(1) infinite;z-index:60}
+  @keyframes walkout{from{left:400px}to{left:1000px}}
+  @keyframes drag{from{left:420px}to{left:-200px}}
+</style>
+</head>
+<body>
+<div id="fit">
+<div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a><button class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊 소리 켜짐</button></div>
+<div id="game">
+  <canvas id="rain"></canvas>
+
+  <!-- 1. 시작 화면 -->
+  <section class="screen on" id="s-start" onclick="toRules()">
+    <div class="bg-forest"></div>
+    <div class="trees back" id="treesBack"></div>
+    <div class="trees" id="trees"></div>
+    <div class="road"></div>
+    <div class="walkers" id="walkers"></div>
+    <div class="pixels" id="pixels"></div>
+    <div class="title">범인은 누구?</div>
+    <div class="tap">▶ 아무 곳이나 눌러 시작</div>
+  </section>
+
+  <!-- 2. 규칙 안내 -->
+  <section class="screen" id="s-rules" onclick="toMap()">
+    <div class="bg-forest"></div>
+    <div class="trees back"></div><div class="trees"></div>
+    <div class="road"></div>
+    <div class="rule-box">
+      <h2>규칙!</h2>
+      <ul>
+        <li>1. 당신은 마피아입니다.</li>
+        <li>2. 20분 내에 모든 시민을 기절시키세요.</li>
+        <li>3. 의사와 경찰을 조심하세요.</li>
+      </ul>
+      <div style="color:#555;font-size:14px;line-height:1.7;margin-top:12px;border-top:3px dashed #ccc;padding-top:10px">
+        · 마을 사람을 누르면 이차방정식 문제가 나와요. 맞히면 기절!<br>
+        · 의사 문제를 틀리면 기절한 시민이 모두 깨어나요.<br>
+        · 경찰 문제를 틀리면 10초 동안 구속돼요.<br>
+        · 안내표지판의 문제를 풀면 시민 한 명을 알려 줘요. (딱 한 번)
+      </div>
+    </div>
+    <div class="tap">▶ 아무 곳이나 눌러 계속</div>
+  </section>
+
+  <!-- 마을 지도 -->
+  <section class="screen" id="s-map">
+    <div class="hud"><span class="t" id="timer">20:00</span><span>😵 기절 시민 <b id="koCount">0</b> / 3</span><span class="r">누가 시민일까? 마을 사람을 눌러 문제를 풀자</span></div>
+    <div id="map">
+      <svg class="town" id="town" viewBox="0 0 960 588" preserveAspectRatio="none"></svg>
+      <div id="npcs"></div>
+      <div class="sign" id="signpost" onclick="openSign()" style="left:850px;top:318px"><span class="name">안내표지판</span><svg width="84" height="96" viewBox="0 0 21 24" id="signSvg"></svg></div>
+      <div id="player"></div>
+    </div>
+    <div class="jail" id="jail"><div class="jt">🚓 경찰이었다!<br>구속 중... <span id="jailSec">10</span>초</div></div>
+  </section>
+
+  <!-- 3·4. 문제 / 정답 화면 -->
+  <section class="screen" id="s-q">
+    <div class="q-bg"></div>
+    <div class="faceframe" id="qFace"></div>
+    <div class="qbox"><div class="who" id="qWho"></div><div class="eq" id="qEq"></div></div>
+    <form class="ansbox" id="ansForm" onsubmit="submitAns(event)">
+      <label>서술 — x의 값을 모두 적으세요</label>
+      <input id="ans" autocomplete="off" placeholder="예) 2, -3   또는   1/2, 3">
+      <div class="help">두 근을 쉼표(,)나 띄어쓰기로 구분해서 적어요. 분수는 1/2처럼 적어요.</div>
+      <button class="submit" type="submit">제출</button>
+    </form>
+    <button class="exit" onclick="exitQ()">나가기</button>
+    <div class="correct-stamp" id="stamp">정답!</div>
+    <div class="reveal" id="reveal"><span id="revealTxt"></span></div>
+  </section>
+
+  <!-- 5. 오답 / 힌트 화면 -->
+  <section class="screen" id="s-sign">
+    <div class="sign-bg"></div>
+    <div class="board"><div class="poster" id="poster"></div></div>
+    <button class="exit sign-exit" onclick="backToMap()">나가기</button>
+  </section>
+
+  <!-- 6. 결과 화면 -->
+  <section class="screen" id="s-result" onclick="endGame()">
+    <div class="res-bg"></div>
+    <div class="res-box res-main" id="resMain"></div>
+    <div class="res-box res-time" id="resTime"></div>
+    <div class="res-box res-count" id="resCount"></div>
+    <div class="res-scene" id="resScene"></div>
+    <div class="res-tap">아무 곳이나 누르면 끝나요</div>
+  </section>
+</div>
+</div>
+
+<script>
+/* =========================================================
+   문제 (30222 정혜리 기획서) — 이차방정식
+   ========================================================= */
+const PROBLEMS = [
+  {id:1, lv:"하", eq:"x²−4=0",          ans:[-2,2]},
+  {id:2, lv:"하", eq:"x²−5x+6=0",       ans:[2,3]},
+  {id:3, lv:"하", eq:"x²+3x+2=0",       ans:[-1,-2]},
+  {id:4, lv:"중", eq:"2x²−7x+3=0",      ans:[3,1/2]},
+  {id:5, lv:"중", eq:"3x²+2x−8=0",      ans:[4/3,-2]},
+  {id:6, lv:"중", eq:"x²−6x+5=0",       ans:[1,5]},
+  {id:7, lv:"상", eq:"3x²−14x+8=0",     ans:[4,2/3]},
+  {id:8, lv:"상", eq:"5x²+5x−30=0",     ans:[2,-3]},
+  {id:9, lv:"상", eq:"6x²−17x+12=0",    ans:[3/2,4/3]},
+];
+const TIME_LIMIT = 20*60;   // 20분
+const JAIL_SEC = 10;
+
+/* =========================================================
+   도트 그림 (픽셀 스프라이트)
+   ========================================================= */
+function sprite(rows, pal){
+  const w = Math.max(...rows.map(r=>r.length)), h = rows.length;
+  let s = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">`;
+  rows.forEach((r,y)=>{ for(let x=0;x<r.length;x++){ const c=r[x]; if(pal[c]) s+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[c]}"/>`; } });
+  return s+`</svg>`;
+}
+const HEAD_SHORT = ["....hhhh....","...hhhhhh...","..hhhhhhhh..","..hssssssh..","..sesssses..","..ssssssss..","...ssmmss...","....ssss...."];
+const HEAD_LONG  = ["....hhhh....","...hhhhhh...","..hhhhhhhh..",".hhssssssh..",".hsesssseh..",".hssssssssh.",".hhssmmsshh.",".hh.ssss.hh."];
+const HEAD_CAP   = ["............","..hhhhhhhh..",".hhhhhhhhhh.","..ssssssss..","..sesssses..","..ssssssss..","...ssmmss...","....ssss...."];
+const BODY = ["..cccccccc..",".cccccccccc.",".sccccccccs.",".sccccccccs.","...pppppp..."];
+const LEGS1 = ["...pp..pp...","...pp..pp...","..bbb..bbb.."];
+const LEGS2 = ["..pp....pp..",".pp......pp.",".bb......bb."];
+const MAFIA = ["...kkkkkk...","...kkkkkk...",".kkkkkkkkkk.","..ssssssss..","..sggssggs..","..ssssssss..","...ssmmss...","....ssss....",
+               "..kkkwwkkk..",".kkkkwrkkkk.",".skkkkkkkks.",".skkkkkkkks.","...kkkkkk..."];
+const MAFIA_SMILE = MAFIA.map((r,i)=> i===6 ? "..smssssms.." : i===7 ? "...smmmms..." : r);
+const PAL_MAFIA = {k:"#111", s:"#f1c9a5", g:"#000", m:"#7a2a2a", w:"#fff", r:"#c21f1f", b:"#111", p:"#111"};
+const PAL_POLICE = {h:"#1d2d6b", s:"#f1c9a5", e:"#000", m:"#7a2a2a", c:"#2c4bb8", p:"#1d2d6b", b:"#111"};
+
+const HAIRS = ["#2a1a10","#5b3a1e","#111","#8a5a2a","#3b3b3b","#6b2f1a","#c9a46a"];
+const SHIRTS = ["#7a3b2e","#3e6b4a","#5a4a8a","#a0702a","#7a6a5a","#2f5f7a","#8a3a5a","#4a6a2a"];
+const SKINS = ["#f1c9a5","#e3b48b","#f6d6b8","#d9a37a"];
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+function villagerLook(){ return {head: Math.random()<.5?HEAD_LONG:HEAD_SHORT, h:pick(HAIRS), c:pick(SHIRTS), s:pick(SKINS), p:pick(["#2b2b33","#3a2a1a","#2a3a4a"])}; }
+function villagerSVG(look, frame=1){
+  return sprite([...look.head, ...BODY, ...(frame===1?LEGS1:LEGS2)], {h:look.h, s:look.s, e:"#000", m:"#7a2a2a", c:look.c, p:look.p, b:"#1a1a1a"});
+}
+function faceSVG(look){ return sprite(look.head, {h:look.h, s:look.s, e:"#000", m:"#7a2a2a"}); }
+function mafiaSVG(frame=1, smile=false){ return sprite([...(smile?MAFIA_SMILE:MAFIA), ...(frame===1?LEGS1:LEGS2).map(r=>r.replace(/p/g,"k"))], PAL_MAFIA); }
+function policeSVG(frame=1){ return sprite([...HEAD_CAP, ...BODY, ...(frame===1?LEGS1:LEGS2)], PAL_POLICE); }
+
+/* 도트 나무 (시작 화면 배경) */
+function treeTile(){
+  const T = ["......gggg......","....gggggggg....","...gggGggggGg...","..ggGgggggggGg..",".gggggGgggggggg.",".ggGggggggGggggg","gggggggGggggggGg",
+             "ggGggggggggGgggg",".gggggGggggggg..","..gggggggGggg...","....gggggggg....","......tt........","......tt........","......tt........","......tt........","......tt........"];
+  const svg = sprite(T, {g:"#1f7a46", G:"#2fa060", t:"#5a3a22"});
+  const one = `<g transform="translate(10,40) scale(6)">${svg.replace(/<\/?svg[^>]*>/g,"")}</g><g transform="translate(130,60) scale(5)">${svg.replace(/<\/?svg[^>]*>/g,"")}</g>`;
+  return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" shape-rendering="crispEdges">${one}</svg>`);
+}
+
+/* 마을 그림 */
+function townSVG(){
+  let s = `<rect width="960" height="588" fill="#1e1612"/>`;
+  s += `<rect width="960" height="240" fill="#151821"/>`;
+  // 집들
+  const houses = [[20,70,170],[210,50,180],[410,80,150],[580,55,190],[790,75,160]];
+  houses.forEach(([x,y,w],i)=>{
+    const h = 230-y;
+    s += `<polygon points="${x-10},${y+30} ${x+w/2},${y-30} ${x+w+10},${y+30}" fill="#3a1f14" stroke="#000" stroke-width="4"/>`;
+    s += `<rect x="${x}" y="${y+30}" width="${w}" height="${h-30+10}" fill="${["#4a3020","#55361f","#432b1c","#5a3a22","#4b2f1d"][i]}" stroke="#000" stroke-width="4"/>`;
+    for (let k=0;k<2;k++) s += `<rect x="${x+20+k*(w-70)}" y="${y+60}" width="30" height="30" fill="${Math.random()<.6?"#ffd66b":"#2a2a33"}" stroke="#000" stroke-width="4"/>`;
+    s += `<rect x="${x+w/2-16}" y="${y+h-24}" width="32" height="44" fill="#2a170e" stroke="#000" stroke-width="4"/>`;
+  });
+  // 바닥 (돌길)
+  s += `<rect y="240" width="960" height="348" fill="#2e2016"/>`;
+  for (let y=250;y<588;y+=28) for (let x=(y/28%2)*30;x<960;x+=60) s += `<rect x="${x}" y="${y}" width="50" height="20" fill="#36261a" stroke="#241810" stroke-width="3"/>`;
+  // 가로등
+  [[195,230],[560,230]].forEach(([x,y])=>{ s += `<rect x="${x}" y="${y-140}" width="8" height="150" fill="#111"/><rect x="${x-10}" y="${y-158}" width="28" height="22" fill="#ffd66b" stroke="#111" stroke-width="4"/><circle cx="${x+4}" cy="${y-140}" r="60" fill="#ffd66b" opacity=".06"/>`; });
+  // 웅덩이
+  [[120,470,90],[680,520,120],[420,560,80]].forEach(([x,y,w])=> s += `<rect x="${x}" y="${y}" width="${w}" height="12" fill="#4a5a7a" opacity=".55"/>`);
+  return s;
+}
+function signSVG(){
+  return sprite(["wwwwwwwwwwwwwwwwwwwww","wbbbbbbbbbbbbbbbbbbbw","wbyyyyyyyyyyyyyyyyybw","wbyykkkkkkkkkkkkkyybw","wbyyyyyyyyyyyyyyyyybw","wbyykkkkkkkkkyyyyyybw","wbyyyyyyyyyyyyyyyyybw","wbyykkkkkkkkkkkyyyybw","wbyyyyyyyyyyyyyyyyybw","wbbbbbbbbbbbbbbbbbbbw","wwwwwwwwwwwwwwwwwwwww",
+                 ".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....",".....tt.......tt.....","....tttt.....tttt....","....tttt.....tttt...."],
+    {w:"#000", b:"#7a5233", y:"#f3ead8", k:"#3a2618", t:"#5a3a22"});
+}
+
+/* =========================================================
+   소리 (Web Audio로 직접 만듦 — 파일 필요 없음)
+   ========================================================= */
+let AC=null, soundOn=true, rainNode=null, rainGain=null, musicTimer=null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==="suspended") AC.resume(); return AC; }
+function startRain(){
+  const a = ac(); if(!a || rainNode) return;
+  const len = a.sampleRate*2, buf = a.createBuffer(1,len,a.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  rainNode = a.createBufferSource(); rainNode.buffer = buf; rainNode.loop = true;
+  const f = a.createBiquadFilter(); f.type="lowpass"; f.frequency.value = 1400;
+  const f2 = a.createBiquadFilter(); f2.type="highpass"; f2.frequency.value = 300;
+  rainGain = a.createGain(); rainGain.gain.value = soundOn ? .09 : 0;
+  rainNode.connect(f); f.connect(f2); f2.connect(rainGain); rainGain.connect(a.destination); rainNode.start();
+}
+function tone(freq, start, dur, type="square", vol=.07){
+  const a = ac(); if(!a || !soundOn) return;
+  const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, a.currentTime+start); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime+start+dur);
+  o.connect(g); g.connect(a.destination); o.start(a.currentTime+start); o.stop(a.currentTime+start+dur+.05);
+}
+const ding = ()=>{ tone(1318,0,.25,"sine",.12); tone(1760,.12,.35,"sine",.1); };
+const okSnd = ()=>{ [523,659,784,1046].forEach((f,i)=>tone(f,i*.08,.2)); };
+const badSnd = ()=>{ tone(160,0,.35,"sawtooth",.08); tone(120,.18,.45,"sawtooth",.08); };
+const popSnd = ()=>{ for(let i=0;i<5;i++) tone(800+Math.random()*900, i*.06, .08, "square", .04); };
+function playMusic(happy){
+  clearInterval(musicTimer);
+  const happyN = [523,659,784,659,880,784,659,523, 587,698,880,698,988,880,784,587];
+  const sadN   = [440,415,392,349, 330,0,294,0, 349,330,294,262, 247,0,220,0];
+  const notes = happy?happyN:sadN, step = happy?.16:.42;
+  const loop = ()=> notes.forEach((f,i)=>{ if(f) tone(f, i*step, step*.9, happy?"square":"triangle", happy?.05:.08); if(happy && i%4===0) tone(f/2, i*step, step*1.8, "triangle", .06); });
+  loop(); musicTimer = setInterval(loop, notes.length*step*1000);
+}
+function stopMusic(){ clearInterval(musicTimer); }
+function toggleSound(){
+  soundOn = !soundOn;
+  $("sndBtn").textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐";
+  if (rainGain) rainGain.gain.value = soundOn ? .09 : 0;
+  if (!soundOn) stopMusic();
+}
+
+/* =========================================================
+   비 내리는 효과
+   ========================================================= */
+const rainCv = document.getElementById("rain"), rctx = rainCv.getContext("2d");
+let drops = [];
+function sizeRain(){ rainCv.width = 960; rainCv.height = 640; drops = Array.from({length:140},()=>({x:Math.random()*1100-100,y:Math.random()*640,l:10+Math.random()*16,v:9+Math.random()*7})); }
+function drawRain(){
+  rctx.clearRect(0,0,960,640);
+  const onWhite = $("s-result").classList.contains("on") || $("s-sign").classList.contains("on") || $("s-q").classList.contains("on");
+  rctx.strokeStyle = onWhite ? "rgba(40,90,220,.55)" : "rgba(170,190,230,.45)"; rctx.lineWidth = 3;
+  rctx.beginPath();
+  drops.forEach(d=>{ rctx.moveTo(d.x,d.y); rctx.lineTo(d.x-d.l*.35,d.y+d.l); d.y+=d.v; d.x-=d.v*.35; if(d.y>640){d.y=-20;d.x=Math.random()*1100;} });
+  rctx.stroke();
+  requestAnimationFrame(drawRain);
+}
+
+/* =========================================================
+   게임 상태
+   ========================================================= */
+const $ = id=>document.getElementById(id);
+const NAMES = ["민수","지아","하준","서연","도윤"];
+const SPOTS = [[95,212],[290,290],[480,205],[650,290],[760,420]];
+let people=[], signDone=false, signProblem=null, startAt=0, timerId=null, jailUntil=0, current=null, knockedTotal=0, over=false, mode="";
+let easyPool=[];
+
+const josa = (w,a,b)=>{ const c = w.charCodeAt(w.length-1)-0xAC00; return w + ((c>=0 && c%28) ? a : b); };
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id));
+}
+function nextEasy(){ if(!easyPool.length) easyPool = shuffle(PROBLEMS.filter(p=>p.lv!=="상")); return easyPool.pop(); }
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ---------- 시작 화면 ---------- */
+function buildStart(){
+  const tile = `url("${treeTile()}")`;
+  document.querySelectorAll(".trees").forEach(t=>t.style.backgroundImage = tile);
+  $("walkers").innerHTML = [villagerLook(), villagerLook(), villagerLook()].map(l=>
+    `<div class="walker walking"><div class="f1">${villagerSVG(l,1)}</div><div class="f2">${villagerSVG(l,2)}</div></div>`).join("");
+  $("pixels").innerHTML = Array.from({length:22},(_,i)=>`<i style="left:${8+Math.random()*84}%;top:${Math.random()*100}%;animation-delay:${Math.random()}s;width:${6+Math.random()*10}px;height:${6+Math.random()*10}px"></i>`).join("");
+}
+function toRules(){ startRain(); ding(); show("s-rules"); }
+function toMap(){ ding(); startGame(); }
+
+/* ---------- 마을 ---------- */
+function startGame(){
+  over=false; signDone=false; knockedTotal=0; easyPool=[]; stopMusic();
+  const roles = shuffle(["시민","시민","시민","의사","경찰"]);
+  const hard = shuffle(PROBLEMS.filter(p=>p.lv==="상"));
+  people = NAMES.map((n,i)=>({name:n, role:roles[i], look:villagerLook(), out:false,
+                              prob: roles[i]==="시민" ? null : hard.pop()}));
+  people.forEach(p=>{ if(p.role==="시민") p.prob = nextEasy(); });
+  signProblem = nextEasy();
+  $("town").innerHTML = townSVG();
+  $("signSvg").outerHTML = signSVG().replace("<svg ", `<svg id="signSvg" width="84" height="96" `);
+  $("signpost").classList.remove("used");
+  $("player").innerHTML = mafiaSVG(); placePlayer(450,440);
+  renderPeople(); updateKo();
+  startAt = Date.now(); jailUntil = 0; $("jail").classList.remove("on");
+  clearInterval(timerId); timerId = setInterval(tick, 250); tick();
+  show("s-map");
+}
+function placePlayer(x,y){ $("player").style.left = x+"px"; $("player").style.top = y+"px"; }
+function renderPeople(){
+  $("npcs").innerHTML = people.map((p,i)=>{
+    const [x,y] = SPOTS[i];
+    return `<div class="npc ${p.out?"out":""}" style="left:${x}px;top:${y}px" onclick="approach(${i})">
+      <span class="name">${p.name}</span>
+      <div class="${p.out?"":"bob"}">${villagerSVG(p.look)}</div>
+      ${p.out ? `<span class="zz">💫</span><span class="role ${p.role==="시민"?"cit":""}">${p.role}</span>` : ""}</div>`;
+  }).join("");
+}
+function updateKo(){ $("koCount").textContent = people.filter(p=>p.role==="시민" && p.out).length; }
+function fmt(sec){ sec=Math.max(0,Math.ceil(sec)); return `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`; }
+function tick(){
+  if (over) return;
+  const left = TIME_LIMIT - (Date.now()-startAt)/1000;
+  $("timer").textContent = "⏳ " + fmt(left);
+  $("timer").classList.toggle("warn", left <= 60);
+  if (jailUntil){
+    const js = (jailUntil - Date.now())/1000;
+    if (js <= 0){ jailUntil = 0; $("jail").classList.remove("on"); }
+    else $("jailSec").textContent = Math.ceil(js);
+  }
+  if (left <= 0) finish(false);
+}
+function approach(i){
+  const p = people[i];
+  if (over || p.out || jailUntil) return;
+  const [x,y] = SPOTS[i];
+  placePlayer(x+(x<480?62:-62), y+10);
+  setTimeout(()=>openQuestion("person", i), 650);
+}
+function openSign(){
+  if (over || jailUntil) return;
+  if (signDone){ showPoster("hint-again"); return; }
+  placePlayer(780, 330);
+  setTimeout(()=>openQuestion("sign"), 650);
+}
+
+/* ---------- 문제 화면 ---------- */
+function openQuestion(m, i){
+  mode = m; current = i;
+  const prob = m==="sign" ? signProblem : people[i].prob;
+  $("qFace").innerHTML = m==="sign" ? signSVG() : faceSVG(people[i].look);
+  $("qWho").textContent = m==="sign" ? "안내표지판: 이 문제를 풀면 시민 한 명을 알려 줄게." : `${people[i].name}: "...무슨 일이시죠?"`;
+  $("qEq").innerHTML = prob.eq.replace(/²/g,"<sup>2</sup>");
+  $("ans").value = ""; $("stamp").classList.remove("on"); $("reveal").style.display="none";
+  $("ansForm").querySelector(".submit").disabled = false;
+  ding(); show("s-q"); setTimeout(()=>$("ans").focus(), 50);
+}
+function parseVals(str){
+  str = String(str).replace(/x\s*=/gi,"").replace(/또는|그리고|or|and/gi,",").replace(/[−–]/g,"-").trim();
+  const out = [];
+  for (const tok of str.split(/[,\s]+/).filter(Boolean)){
+    let t = tok, both = false;
+    if (t.startsWith("±")){ both = true; t = t.slice(1); }
+    const m = t.match(/^([+-]?\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/);
+    if (!m) return null;
+    const v = m[2] ? (+m[1])/(+m[2]) : +m[1];
+    out.push(v); if (both) out.push(-v);
+  }
+  return out;
+}
+function isRight(input, ans){
+  const v = parseVals(input); if (!v || v.length !== ans.length) return false;
+  const a = [...ans].sort((x,y)=>x-y), b = [...v].sort((x,y)=>x-y);
+  return a.every((x,k)=>Math.abs(x-b[k])<1e-6);
+}
+function submitAns(e){
+  e.preventDefault();
+  if (over) return;
+  const prob = mode==="sign" ? signProblem : people[current].prob;
+  const val = $("ans").value.trim(); if (!val) return;
+  if (isRight(val, prob.ans)) onCorrect(); else onWrong();
+}
+function fireworks(){
+  const g = $("s-q");
+  for (let b=0;b<3;b++){
+    const cx = 200+Math.random()*560, cy = 120+Math.random()*200, col = pick(["#ffd66b","#ff6b6b","#6bd6ff","#9cff6b","#fff"]);
+    for (let i=0;i<14;i++){
+      const d = document.createElement("i"); d.className="fw"; d.style.background=col; d.style.left=cx+"px"; d.style.top=cy+"px";
+      g.appendChild(d);
+      const ang = i/14*Math.PI*2, dist = 50+Math.random()*40;
+      d.animate([{transform:"translate(0,0)",opacity:1},{transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px)`,opacity:0}],{duration:800+b*150,delay:b*180,easing:"steps(6)",fill:"forwards"});
+      setTimeout(()=>d.remove(), 1400+b*200);
+    }
+  }
+  popSnd();
+}
+function onCorrect(){
+  $("ansForm").querySelector(".submit").disabled = true;
+  okSnd(); fireworks(); $("stamp").classList.add("on");
+  if (mode==="sign"){
+    signDone = true; $("signpost").classList.add("used");
+    $("revealTxt").textContent = "표지판에 포스터가 붙었다! 나가서 확인하자";
+    $("reveal").style.display = "block";
+    return;
+  }
+  const p = people[current]; p.out = true; knockedTotal++;
+  $("revealTxt").textContent = `${josa(p.name,"을","를")} 기절시켰다! 정체는... ${p.role}!`;
+  $("reveal").style.display = "block";
+  renderPeople(); updateKo();
+}
+function exitQ(){
+  if (mode==="sign" && signDone && $("stamp").classList.contains("on")){ showPoster("hint"); return; }
+  show("s-map");
+  if (people.filter(p=>p.role==="시민").every(p=>p.out)) setTimeout(()=>finish(true), 400);
+}
+function onWrong(){
+  badSnd();
+  if (mode==="person"){
+    const p = people[current];
+    if (p.role==="의사"){
+      people.forEach(q=>{ if(q.role==="시민"){ q.out=false; q.prob = nextEasy(); } });
+      renderPeople(); updateKo(); showPoster("doctor"); return;
+    }
+    if (p.role==="경찰"){
+      jailUntil = Date.now() + JAIL_SEC*1000; $("jail").classList.add("on"); showPoster("police"); return;
+    }
+  }
+  showPoster("wrong");
+}
+
+/* ---------- 5. 오답 / 힌트 포스터 ---------- */
+let hintName = "";
+function showPoster(kind){
+  const po = $("poster");
+  if (kind==="hint" || kind==="hint-again"){
+    if (kind==="hint"){
+      const cand = people.filter(p=>p.role==="시민" && !p.out);
+      const pickP = cand.length ? pick(cand) : people.find(p=>p.role==="시민");
+      hintName = pickP.name;
+    }
+    po.className = "poster hint";
+    po.innerHTML = `<div class="small">— 마을 안내 —</div><div class="big">${josa(hintName,"은","는")}<br>시민이다</div><div class="small">이 포스터는 한 번만 붙는다.</div>`;
+  } else {
+    po.className = "poster wrong";
+    const extra = kind==="doctor" ? "의사였다! 기절한 시민이 모두 깨어났다.<br>문제가 바뀌었다." :
+                  kind==="police" ? `경찰이었다! ${JAIL_SEC}초 동안 구속된다.` : "다시 풀어 보자.";
+    po.innerHTML = `<div class="big">오답</div><div class="small">${extra}</div>`;
+  }
+  show("s-sign");
+}
+function backToMap(){ show("s-map"); }
+
+/* ---------- 6. 결과 ---------- */
+function finish(win){
+  if (over) return; over = true; clearInterval(timerId); $("jail").classList.remove("on");
+  const used = Math.min(TIME_LIMIT, (Date.now()-startAt)/1000);
+  const ko = people.filter(p=>p.role==="시민" && p.out).length;
+  $("resMain").innerHTML = win ? `<b>성공</b>` : `<b>실패</b>`;
+  $("resTime").textContent = "걸린 시간 · " + (win ? fmt(used) : "20:00");
+  $("resCount").textContent = `기절시킨 시민 수 · ${ko}명`;
+  const scene = $("resScene");
+  const grass = Array.from({length:48},(_,i)=>`<rect x="${i*20}" y="${396-(i%3)*6}" width="6" height="${24+(i%3)*6}" fill="#2fa060"/><rect x="${i*20+8}" y="${400-(i%2)*8}" width="6" height="${20+(i%2)*8}" fill="#1f7a46"/>`).join("");
+  const gate = `<clipPath id="gc"><rect x="330" y="40" width="300" height="380"/></clipPath><rect x="330" y="40" width="300" height="380" fill="#fff" stroke="#000" stroke-width="8"/>
+    <g clip-path="url(#gc)">${Array.from({length:12},(_,i)=>`<line x1="${250+i*36}" y1="40" x2="${250+i*36+110}" y2="420" stroke="#8a5c34" stroke-width="8"/>`).join("")}</g>
+    <rect x="330" y="40" width="300" height="380" fill="none" stroke="#000" stroke-width="8"/>
+    <rect x="300" y="20" width="360" height="30" fill="#5a3a22" stroke="#000" stroke-width="6"/>`;
+  if (win){
+    scene.innerHTML = `<svg class="sc" viewBox="0 0 960 420" preserveAspectRatio="xMidYMax meet">${gate}${grass}</svg>
+      <div class="res-actor" style="left:440px;bottom:34px;animation:walkout 5s steps(30) .6s forwards"><div class="walker walking" style="width:64px;height:88px"><div class="f1">${mafiaSVG(1,true)}</div><div class="f2">${mafiaSVG(2,true)}</div></div></div>`;
+  } else {
+    scene.innerHTML = `<svg class="sc" viewBox="0 0 960 420" preserveAspectRatio="xMidYMax meet">${gate}${grass}
+      <rect x="40" y="300" width="150" height="70" fill="#fff" stroke="#000" stroke-width="6"/><rect x="40" y="290" width="150" height="16" fill="#2c4bb8"/><rect x="80" y="270" width="30" height="20" fill="#d42a2a" stroke="#000" stroke-width="4"/><rect x="115" y="270" width="30" height="20" fill="#2c4bb8" stroke="#000" stroke-width="4"/>
+      <circle cx="75" cy="375" r="18" fill="#111"/><circle cx="160" cy="375" r="18" fill="#111"/><text x="115" y="345" text-anchor="middle" font-size="22" font-family="Galmuri11,monospace" fill="#000">POLICE</text></svg>
+      <div class="res-actor" style="left:420px;bottom:34px;display:flex;gap:4px;width:140px;animation:drag 6s steps(30) .8s forwards">
+        <div class="walker walking" style="width:64px;height:88px"><div class="f1">${policeSVG(1)}</div><div class="f2">${policeSVG(2)}</div></div>
+        <div style="width:64px;height:88px;transform:rotate(-12deg)">${mafiaSVG(1)}</div>
+      </div>`;
+  }
+  show("s-result");
+  playMusic(win);
+}
+function endGame(){ stopMusic(); buildStart(); show("s-start"); }
+
+/* ---------- 시작 ---------- */
+buildStart(); sizeRain(); drawRain();
+</script>
+<script>
+/* ---- 접속 기기 화면에 자동 맞춤: 게임 전체가 한 화면에 보이도록 확대·축소 ---- */
+(function(){
+  const fit = document.getElementById("fit");
+  function fitGame(){
+    const s = Math.min((innerWidth-16)/fit.offsetWidth, (innerHeight-16)/fit.offsetHeight, 2);
+    fit.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  addEventListener("resize", fitGame);
+  addEventListener("orientationchange", ()=>setTimeout(fitGame,200));
+  if (window.ResizeObserver) new ResizeObserver(fitGame).observe(fit);
+  fitGame();
+})();
+</script>
+<style>
+  body{display:block;padding:0;overflow:hidden;height:100vh;height:100dvh}
+  #fit{position:absolute;left:50%;top:50%;width:960px;display:flex;flex-direction:column;gap:8px;transform-origin:center center}
+  #game{max-width:none;width:960px}
+</style>
+</body>
+</html>
