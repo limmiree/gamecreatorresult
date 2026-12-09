@@ -137,6 +137,7 @@
 </style>
 </head>
 <body>
+<div id="vp">
 <div id="fit">
 <div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a><button class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊 소리 켜짐</button></div>
 <div id="game">
@@ -222,6 +223,8 @@
   </section>
 </div>
 </div>
+<div id="rotHint">📱 휴대폰을 가로로 돌리면 더 크게 보여요 <button onclick="this.parentNode.dataset.off=1;this.parentNode.style.display='none'">✕</button></div>
+</div><!-- /#vp -->
 
 <script>
 /* =========================================================
@@ -595,8 +598,11 @@ buildStart(); sizeRain(); drawRain();
 /* ---- 접속 기기 화면에 자동 맞춤: 게임 전체가 한 화면에 보이도록 확대·축소 ---- */
 (function(){
   const fit = document.getElementById("fit");
+  const vp = document.getElementById("vp"), hint = document.getElementById("rotHint");
+  const VW = ()=>vp.clientWidth || innerWidth, VH = ()=>vp.clientHeight || innerHeight;
   function fitGame(){
-    const s = Math.min((innerWidth-16)/fit.offsetWidth, (innerHeight-16)/fit.offsetHeight, 2);
+    if (hint && !hint.dataset.off) hint.style.display = (VW() < 700 && VH() > VW()) ? "flex" : "none";
+    const s = Math.min((VW()-16)/fit.offsetWidth, (VH()-16)/fit.offsetHeight, 2);
     fit.style.transform = `translate(-50%,-50%) scale(${s})`;
   }
   addEventListener("resize", fitGame);
@@ -609,6 +615,13 @@ buildStart(); sizeRain(); drawRain();
   body{display:block;padding:0;overflow:hidden;height:100vh;height:100dvh}
   #fit{position:absolute;left:50%;top:50%;width:960px;display:flex;flex-direction:column;gap:8px;transform-origin:center center}
   #game{max-width:none;width:960px}
+
+  /* ---- 기기 화면 맞춤 (휴대폰·태블릿·노트북) ---- */
+  html,body{width:100%;height:100%;overflow:hidden}
+  #vp{position:fixed;inset:0;overflow:hidden;touch-action:manipulation}
+  #rotHint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:999;display:none;align-items:center;gap:10px;
+           background:rgba(20,20,30,.88);color:#fff;font:700 14px Pretendard,"Malgun Gothic",sans-serif;padding:8px 10px 8px 16px;border-radius:999px;white-space:nowrap}
+  #rotHint button{background:#fff;color:#222;border:none;border-radius:50%;width:26px;height:26px;font-weight:900;cursor:pointer}
 </style>
 </body>
 </html>

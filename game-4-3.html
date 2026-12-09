@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>장사의 신 | 4반 수학 게임</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5.0.0/700.css">
+<style>
+  :root{--wood:#c98a4b;--wood2:#a86b34;--cream:#fff6e6;--ink:#2a1f1a;--red:#e2362b;--orange:#f39c2b;--yellow:#f6c21c;--green:#1f9d55;--purple:#8a4fd8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:#3b2417;color:var(--ink);overflow:hidden;height:100vh;height:100dvh}
+  .hand{font-family:"Gaegu",Pretendard,sans-serif;font-weight:700}
+  #fit{position:absolute;left:50%;top:50%;width:960px;display:flex;flex-direction:column;gap:8px;transform-origin:center center}
+  .home-bar{display:flex}
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#fff3dc;border:2px solid #fff3dc;background:rgba(0,0,0,.25)}
+  #game{width:960px;height:640px;position:relative;overflow:hidden;border:4px solid #1a100b;border-radius:16px;background:var(--cream)}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  button{font-family:inherit;cursor:pointer}
+
+  /* 1. 시작 */
+  #s-start{background:#fffaf0}
+  .st-title{position:absolute;left:30px;top:18px;font-size:92px;color:var(--red);line-height:1;letter-spacing:2px}
+  .st-sub{position:absolute;left:36px;top:118px;font-size:30px;color:#9a4a20}
+  .omelet{position:absolute;left:280px;top:170px;width:400px;height:330px}
+  .fire{position:absolute;left:-20px;bottom:-30px;font-size:150px;filter:saturate(1.3)}
+  .open-btn{position:absolute;right:60px;top:300px;width:150px;height:200px;background:#fff;border:5px solid var(--green);color:var(--green);font-size:46px;line-height:1.2;box-shadow:6px 6px 0 rgba(31,157,85,.3)}
+  .open-btn:hover{background:#eafff2}
+  .steam{animation:steam 2s ease-in-out infinite}
+  @keyframes steam{50%{transform:translateY(-10px);opacity:.5}}
+
+  /* 2. 규칙 (가게 소개) */
+  .rule-card{position:absolute;left:470px;top:40px;width:450px;background:#fff;border:4px solid var(--ink);border-radius:14px;padding:18px 22px;box-shadow:6px 6px 0 rgba(0,0,0,.2);font-size:16px;line-height:1.8;z-index:5}
+  .rule-card h2{font-size:36px;color:var(--red);margin-bottom:6px}
+  .rule-card b{color:var(--red)}
+  .rule-go{position:absolute;right:40px;bottom:30px;z-index:5;background:#fff;border:4px solid var(--green);color:var(--green);font-size:34px;padding:6px 26px;box-shadow:4px 4px 0 rgba(31,157,85,.3)}
+
+  /* 가게 장면 (공통) */
+  .shop{position:absolute;inset:0}
+  .shop svg.bgshop{position:absolute;inset:0;width:100%;height:100%}
+  .lbl{position:absolute;font-size:30px;color:var(--ink)}
+
+  /* 3. 영업 화면 */
+  .hud{position:absolute;left:0;right:0;top:0;height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;z-index:6}
+  .clock{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--green);border-radius:12px;padding:6px 14px;font-weight:900;font-size:26px;color:var(--green)}
+  .clock small{font-size:14px;color:#555;font-weight:800;display:block;line-height:1.2}
+  .money{background:#fff;border:3px solid var(--yellow);border-radius:12px;padding:6px 16px;font-weight:900;font-size:28px;color:#c99400}
+  .info{position:absolute;left:0;right:0;bottom:0;height:46px;background:rgba(42,31,26,.88);color:#fff3dc;display:flex;align-items:center;gap:26px;padding:0 18px;font-weight:800;font-size:16px;z-index:6}
+  .info .run i{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #fff3dc;margin-left:4px;vertical-align:middle}
+  .info .run i.x{background:var(--red)}
+  .info .tip{margin-left:auto;font-size:14px;opacity:.85}
+  #owner{position:absolute;left:70px;top:210px;width:110px;height:200px;z-index:3}
+  #owner.hit{animation:hit .5s}
+  @keyframes hit{20%{transform:translateX(-8px) rotate(-6deg)}60%{transform:translateX(6px) rotate(4deg)}}
+  .ouch{position:absolute;left:60px;top:170px;font-size:34px;color:var(--red);font-weight:900;z-index:8;pointer-events:none;animation:pop 1s forwards}
+  @keyframes pop{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:translateY(-30px)}}
+  .rod{position:absolute;left:150px;top:150px;font-size:60px;z-index:8;pointer-events:none;transform-origin:20% 90%;animation:swing .5s 2}
+  @keyframes swing{0%{transform:rotate(40deg)}50%{transform:rotate(-30deg)}100%{transform:rotate(40deg)}}
+  #queue{position:absolute;left:0;top:0;right:0;bottom:46px;z-index:4}
+  .cust{position:absolute;width:120px;height:250px;cursor:pointer;transition:left .8s ease,opacity .5s}
+  .cust svg{width:100%;height:100%;overflow:visible;pointer-events:none}
+  .cust .face{pointer-events:none}
+  .cust .face{position:absolute;left:10px;top:6px;width:100px;height:100px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:19px;line-height:1.1;color:var(--ink)}
+  .cust:hover .ring{stroke-width:7}
+  .cust .bubble{position:absolute;left:-20px;top:-30px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:2px 8px;font-size:13px;font-weight:800;white-space:nowrap}
+  .cust.angry .face{color:var(--red)}
+  .cust.leave{opacity:0}
+  .toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:var(--green);color:#fff;font-weight:900;font-size:22px;padding:8px 20px;border-radius:12px;z-index:9;animation:pop 2.2s forwards;white-space:nowrap;top:150px}
+  .toast.red{background:var(--red)}
+  .plusmoney{position:absolute;right:30px;top:70px;font-size:26px;font-weight:900;color:#c99400;z-index:9;animation:pop 1.2s forwards}
+
+  /* 주문(문제) 창 */
+  .order{position:absolute;left:150px;top:80px;width:660px;height:440px;background:#fffaf0;border:5px solid var(--ink);border-radius:18px;box-shadow:0 12px 0 rgba(0,0,0,.25);z-index:20;display:none}
+  .order.on{display:block}
+  .stopwatch{position:absolute;left:18px;top:16px;width:90px;height:90px}
+  .o-face{position:absolute;left:200px;top:24px;width:260px;height:200px;display:flex;align-items:center;justify-content:center}
+  .o-face .circ{width:210px;height:210px;border:5px solid var(--ink);border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:32px;line-height:1.2;text-align:center}
+  .o-face .circ small{font-size:16px;color:#777;font-weight:800;margin-bottom:6px}
+  .o-close{position:absolute;right:14px;top:12px;background:none;border:none;font-size:15px;font-weight:800;color:#777}
+  .o-sub{position:absolute;left:0;right:0;top:236px;text-align:center;font-size:16px;font-weight:800;color:#9a4a20}
+  .choices{position:absolute;left:30px;right:30px;bottom:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .choice{height:110px;background:#fff;border:4px solid var(--ink);border-radius:16px;font-size:34px;font-weight:900;box-shadow:4px 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .choice:hover{background:#fff1cf}
+  .choice:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05}
+  .frac>span:first-child{border-bottom:3px solid currentColor;padding:0 4px 2px}
+  .rad{border-top:3px solid currentColor;padding:0 1px}
+
+  /* 4·6. 결과 */
+  .end{position:absolute;inset:0;background:#fffaf0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+  .end .big{font-size:140px;line-height:1;color:var(--purple)}
+  .end .big.lose{color:var(--red);font-size:96px}
+  .end .stats{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .end .stats span{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px 14px;font-weight:900;font-size:18px}
+  .end .stats b{color:var(--red)}
+  .end button{background:#fff;border:4px solid var(--green);color:var(--green);font-size:32px;padding:6px 28px;box-shadow:4px 4px 0 rgba(31,157,85,.3)}
+
+  /* ---- 기기 화면 맞춤 (휴대폰·태블릿·노트북) ---- */
+  html,body{width:100%;height:100%;overflow:hidden}
+  #vp{position:fixed;inset:0;overflow:hidden;touch-action:manipulation}
+  #rotHint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:999;display:none;align-items:center;gap:10px;
+           background:rgba(20,20,30,.88);color:#fff;font:700 14px Pretendard,"Malgun Gothic",sans-serif;padding:8px 10px 8px 16px;border-radius:999px;white-space:nowrap}
+  #rotHint button{background:#fff;color:#222;border:none;border-radius:50%;width:26px;height:26px;font-weight:900;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="vp">
+<div id="fit">
+<div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
+<div id="game">
+
+  <!-- 1. 시작 화면 -->
+  <section class="screen on" id="s-start">
+    <div class="st-title hand">장사의 신</div>
+    <div class="st-sub hand">명동 불닭 오믈렛 가게</div>
+    <svg class="omelet" viewBox="0 0 400 330">
+      <!-- 김 -->
+      <g class="steam" stroke="#ddd" stroke-width="6" fill="none" stroke-linecap="round"><path d="M120 60 q-14-20 0-40"/><path d="M170 50 q-14-20 0-40"/></g>
+      <!-- 오믈렛 + 불닭 면 -->
+      <ellipse cx="150" cy="110" rx="70" ry="40" fill="#f6c21c" stroke="#d99a00" stroke-width="6"/>
+      <ellipse cx="150" cy="104" rx="56" ry="26" fill="#ffd84a"/>
+      <g stroke="#e2362b" stroke-width="7" fill="none" stroke-linecap="round">
+        <path d="M100 120 q10 30 -4 60 q-10 30 6 60"/><path d="M125 125 q12 30 -2 60 q-12 30 4 70"/><path d="M150 125 q12 30 -2 60 q-12 30 4 80"/>
+        <path d="M175 125 q12 30 -2 60 q-12 30 4 70"/><path d="M200 120 q10 30 -4 60 q-10 30 6 60"/>
+      </g>
+      <!-- 젓가락 -->
+      <g stroke="#2a1f1a" stroke-width="9" stroke-linecap="round"><line x1="140" y1="96" x2="380" y2="110"/><line x1="140" y1="114" x2="380" y2="120"/></g>
+    </svg>
+    <div class="fire">🔥</div>
+    <button class="open-btn hand" onclick="show('s-rules')">영업<br>시작</button>
+  </section>
+
+  <!-- 2. 규칙 안내 (사장님 시점 가게 장면) -->
+  <section class="screen" id="s-rules">
+    <div class="shop"><svg class="bgshop" id="bgRules" viewBox="0 0 960 640"></svg></div>
+    <div class="lbl hand" style="left:40px;top:170px">사장님</div>
+    <div class="lbl hand" style="left:215px;top:250px">카운터</div>
+    <div class="lbl hand" style="left:300px;top:520px">손님들</div>
+    <div id="ruleCust"></div>
+    <div class="rule-card">
+      <h2 class="hand">장사 규칙</h2>
+      · 손님 <b>얼굴</b>을 누르면 그 얼굴에 써 있는 <b>삼각비 문제</b>가 나와요.<br>
+      · 맞히면 불닭 오믈렛을 팔아 <b>10,000원</b>!<br>
+      · 틀리면 음식은 무료, 사장님은 <b>회초리</b>를 맞아요.<br>
+      · <b>50,000원</b>을 모을 때마다 영업 종료 시간이 <b>30분</b> 늘어나요.<br>
+      · 손님은 <b>20초</b>가 지나면 도망가요. <b>5명</b>이 도망가면 실패!<br>
+      · 영업 종료 6시 30분 → <b>10시</b>까지 늘리면 성공. 시작하면 멈출 수 없어요!
+    </div>
+    <button class="rule-go hand" onclick="startGame()">영업 시작 ▶</button>
+  </section>
+
+  <!-- 3. 영업 화면 -->
+  <section class="screen" id="s-play">
+    <div class="shop"><svg class="bgshop" id="bgPlay" viewBox="0 0 960 640"></svg></div>
+    <div class="hud">
+      <div class="clock"><span>⏱</span><div><span id="clock">6:00</span><small id="closing">영업 종료 6:30</small></div></div>
+      <div class="money" id="money">0원</div>
+    </div>
+    <svg id="owner" viewBox="0 0 110 200"></svg>
+    <div id="queue"></div>
+    <div class="info">
+      <span>🍳 판매 <b id="sold">0</b></span>
+      <span>🆓 무료 <b id="free">0</b></span>
+      <span class="run">🏃 도망간 손님 <span id="run"></span></span>
+      <span class="tip">손님 얼굴을 눌러 주문을 받으세요!</span>
+    </div>
+    <!-- 주문(문제) 창 -->
+    <div class="order" id="order">
+      <svg class="stopwatch" viewBox="0 0 90 90"><circle cx="45" cy="48" r="36" fill="#fff" stroke="#2a1f1a" stroke-width="5"/><rect x="38" y="2" width="14" height="10" rx="3" fill="#2a1f1a"/>
+        <path id="swArc" fill="#e2362b" opacity=".85"/><text id="swTxt" x="45" y="56" text-anchor="middle" font-size="24" font-weight="900" fill="#2a1f1a">20</text></svg>
+      <button class="o-close" onclick="closeOrder()">나중에 받기 ✕</button>
+      <div class="o-face"><div class="circ"><small>손님의 주문</small><span id="oQ"></span></div></div>
+      <div class="o-sub">“이 값을 맞히면 불닭 오믈렛 주문할게요!”</div>
+      <div class="choices" id="choices"></div>
+    </div>
+  </section>
+
+  <!-- 4·6. 결과 -->
+  <section class="screen" id="s-end">
+    <div class="end">
+      <div class="big hand" id="endBig"></div>
+      <div class="hand" style="font-size:26px" id="endMsg"></div>
+      <div class="stats" id="endStats"></div>
+      <button class="hand" onclick="startGame()">다시 영업하기</button>
+    </div>
+  </section>
+</div>
+</div>
+<div id="rotHint">📱 휴대폰을 가로로 돌리면 더 크게 보여요 <button onclick="this.parentNode.dataset.off=1;this.parentNode.style.display='none'">✕</button></div>
+</div><!-- /#vp -->
+
+<script>
+/* =========================================================
+   문제 — 학생 기획서 2문항(cos60°, tan45°) + 같은 방식의 특수각 삼각비 값
+   ========================================================= */
+const F = (a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const R = n=>`√<span class="rad">${n}</span>`;
+const VAL = {"0":"0","1/2":F(1,2),"r2/2":F(R(2),2),"r3/2":F(R(3),2),"1":"1","r3/3":F(R(3),3),"r3":R(3)};
+const TABLE = {
+  sin:{0:"0",30:"1/2",45:"r2/2",60:"r3/2",90:"1"},
+  cos:{0:"1",30:"r3/2",45:"r2/2",60:"1/2",90:"0"},
+  tan:{0:"0",30:"r3/3",45:"1",60:"r3"},
+};
+const STUDENT = [{f:"cos",a:60},{f:"tan",a:45}];   // 기획서 1·2번
+function makeProblem(){
+  let f, a;
+  if (Math.random() < .3){ ({f,a} = STUDENT[Math.floor(Math.random()*2)]); }
+  else { f = ["sin","cos","tan"][Math.floor(Math.random()*3)]; const angs = Object.keys(TABLE[f]); a = +angs[Math.floor(Math.random()*angs.length)]; }
+  const ans = TABLE[f][a];
+  const pool = Object.keys(VAL).filter(v=>v!==ans);
+  const wrong = shuffle(pool).slice(0,3);
+  return {q:`${f} ${a}°`, ans, opts: shuffle([ans, ...wrong])};
+}
+
+/* =========================================================
+   설정 (기획서)
+   ========================================================= */
+const PRICE = 10000, EXT_COST = 50000, EXT_MIN = 30;
+const START_MIN = 18*60, FIRST_CLOSE = 18*60+30, GOAL_CLOSE = 22*60;
+const SEC_PER_GAME_MIN = 2;          // 게임 속 1분 = 실제 2초
+const PATIENCE = 20, MAX_RUN = 5, MAX_QUEUE = 4;
+
+const $ = id=>document.getElementById(id);
+const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+const won = n=>n.toLocaleString("ko-KR")+"원";
+const hhmm = m=>{ const h=Math.floor(m/60)%24, mm=Math.floor(m%60); return `${h>12?h-12:h}:${String(mm).padStart(2,"0")}`; };
+
+/* ---------- 가게 그림 ---------- */
+function shopSVG(){
+  let s = `<rect width="960" height="640" fill="#fbe7c6"/>`;
+  // 벽 장식 & 창문
+  s += `<rect width="960" height="300" fill="#f7d9a8"/>`;
+  for (let x=0;x<960;x+=60) s += `<rect x="${x}" y="300" width="60" height="340" fill="${(x/60)%2?"#c98a4b":"#bf7f40"}"/>`;
+  s += `<rect x="420" y="70" width="180" height="120" rx="8" fill="#bfe3ff" stroke="#7a4a2a" stroke-width="8"/><line x1="510" y1="70" x2="510" y2="190" stroke="#7a4a2a" stroke-width="6"/>`;
+  s += `<g font-family="Gaegu,Pretendard" font-weight="700"><rect x="640" y="60" width="270" height="70" rx="10" fill="#e2362b"/><text x="775" y="108" text-anchor="middle" font-size="38" fill="#fff">불닭 오믈렛 10,000원</text></g>`;
+  // 전구
+  [120,300,700,860].forEach(x=> s += `<line x1="${x}" y1="0" x2="${x}" y2="40" stroke="#5a3a22" stroke-width="3"/><circle cx="${x}" cy="50" r="14" fill="#ffe08a"/><circle cx="${x}" cy="50" r="40" fill="#ffe08a" opacity=".2"/>`);
+  // 카운터 (스토리보드처럼 비스듬한 상자) — 사장님 허리 높이로 낮춤
+  s += `<polygon points="200,340 250,310 250,470 200,500" fill="#8a5530" stroke="#2a1f1a" stroke-width="5"/>
+        <rect x="150" y="340" width="50" height="160" fill="#a86b34" stroke="#2a1f1a" stroke-width="5"/>
+        <polygon points="150,340 200,340 250,310 200,310" fill="#c98a4b" stroke="#2a1f1a" stroke-width="5"/>
+        <line x1="160" y1="430" x2="240" y2="415" stroke="#2a1f1a" stroke-width="3" stroke-dasharray="8 6"/>`;
+  // 오믈렛 접시
+  s += `<ellipse cx="200" cy="322" rx="34" ry="10" fill="#fff" stroke="#2a1f1a" stroke-width="3"/><ellipse cx="200" cy="314" rx="22" ry="10" fill="#f6c21c"/><path d="M186 314 q6 8 0 14 M200 314 q6 8 0 14 M214 314 q6 8 0 14" stroke="#e2362b" stroke-width="3" fill="none"/>`;
+  return s;
+}
+function ownerSVG(hurt){
+  return `<g stroke="#2a1f1a" stroke-width="6" stroke-linecap="round" fill="none">
+    <circle cx="55" cy="40" r="28" fill="#fff"/>
+    <line x1="55" y1="68" x2="55" y2="140"/><line x1="55" y1="90" x2="20" y2="120"/><line x1="55" y1="90" x2="95" y2="115"/>
+    <line x1="55" y1="140" x2="30" y2="195"/><line x1="55" y1="140" x2="80" y2="195"/></g>
+    <path d="M30 22 q25 -30 50 0 z" fill="#fff" stroke="#2a1f1a" stroke-width="4"/>
+    ${hurt ? `<path d="M42 36 l8 6 l-8 6 M68 36 l-8 6 l8 6" stroke="#2a1f1a" stroke-width="3" fill="none"/><path d="M44 58 q11 -8 22 0" stroke="#2a1f1a" stroke-width="3" fill="none"/>`
+           : `<circle cx="45" cy="38" r="3" fill="#2a1f1a"/><circle cx="65" cy="38" r="3" fill="#2a1f1a"/><path d="M44 52 q11 8 22 0" stroke="#2a1f1a" stroke-width="3" fill="none"/>`}
+    <rect x="34" y="96" width="42" height="40" fill="#fff" stroke="#e2362b" stroke-width="3"/><text x="55" y="122" font-size="14" text-anchor="middle" fill="#e2362b" font-weight="900">사장</text>`;
+}
+function custSVG(pct){
+  // 막대 인형 몸 + 얼굴 테두리(기다림 시간 표시)
+  const col = pct>.5 ? "#1f9d55" : pct>.25 ? "#f39c2b" : "#e2362b";
+  const C = 2*Math.PI*48;
+  return `<svg viewBox="0 0 120 250"><circle cx="60" cy="56" r="50" fill="#fff" stroke="#2a1f1a" stroke-width="5"/>
+    <circle class="ring" cx="60" cy="56" r="48" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 60 56)"/>
+    <g stroke="#2a1f1a" stroke-width="6" stroke-linecap="round"><line x1="60" y1="106" x2="60" y2="180"/><line x1="60" y1="130" x2="25" y2="160"/><line x1="60" y1="130" x2="95" y2="160"/>
+    <line x1="60" y1="180" x2="35" y2="240"/><line x1="60" y1="180" x2="85" y2="240"/></g></svg>`;
+}
+
+/* =========================================================
+   게임 진행
+   ========================================================= */
+let running=false, startT=0, lastT=0, gameMin=START_MIN, closeMin=FIRST_CLOSE, money=0, sold=0, free=0, run=0;
+let custs=[], uid=0, spawnT=0, openId=null, raf=0;
+
+function startGame(){
+  $("bgPlay").innerHTML = shopSVG(); $("owner").innerHTML = ownerSVG(false);
+  $("queue").innerHTML = ""; custs=[]; uid=0; money=0; sold=0; free=0; run=0;
+  gameMin = START_MIN; closeMin = FIRST_CLOSE; openId = null; $("order").classList.remove("on");
+  running = true; startT = lastT = performance.now(); spawnT = 0;
+  updateHud(); show("s-play");
+  spawn(); setTimeout(spawn, 1200);
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+}
+function updateHud(){
+  $("clock").textContent = hhmm(gameMin);
+  $("closing").textContent = `영업 종료 ${hhmm(closeMin)}`;
+  $("money").textContent = won(money);
+  $("sold").textContent = sold; $("free").textContent = free;
+  $("run").innerHTML = Array.from({length:MAX_RUN},(_,i)=>`<i class="${i<run?"x":""}"></i>`).join("");
+}
+function slotX(i){ return 330 + i*150; }
+function spawn(){
+  if (!running || custs.length >= MAX_QUEUE) return;
+  const p = makeProblem(), id = ++uid;
+  const el = document.createElement("div"); el.className="cust"; el.style.left="980px"; el.style.top="170px";
+  el.innerHTML = custSVG(1) + `<div class="face">${p.q}</div>`;
+  el.onclick = ()=>openOrder(id);
+  $("queue").appendChild(el);
+  const c = {id, p, el, born: performance.now()};
+  custs.push(c); layout();
+}
+function layout(){ custs.forEach((c,i)=>{ c.el.style.left = slotX(i)+"px"; }); }
+function loop(t){
+  if (!running) return;
+  const dt = (t-lastT)/1000; lastT = t;
+  gameMin += dt / SEC_PER_GAME_MIN;
+  // 손님 인내심
+  for (const c of [...custs]){
+    const left = PATIENCE - (t - c.born)/1000, pct = Math.max(0,left/PATIENCE);
+    const ring = c.el.querySelector(".ring"), C = 2*Math.PI*48;
+    ring.setAttribute("stroke-dasharray", `${C*pct} ${C}`);
+    ring.setAttribute("stroke", pct>.5 ? "#1f9d55" : pct>.25 ? "#f39c2b" : "#e2362b");
+    c.el.classList.toggle("angry", pct < .25);
+    if (openId === c.id) drawWatch(left);
+    if (left <= 0) runAway(c);
+  }
+  // 새 손님
+  spawnT += dt;
+  if (spawnT > 3.2 && custs.length < MAX_QUEUE){ spawn(); spawnT = 0; }
+  // 영업 종료 확인
+  if (gameMin >= closeMin){
+    if (closeMin >= GOAL_CLOSE) return finish("win");
+    return finish("closed");
+  }
+  updateHud();
+  raf = requestAnimationFrame(loop);
+}
+function removeCust(c, cls){
+  custs = custs.filter(x=>x!==c);
+  c.el.classList.add(cls||"leave"); c.el.style.pointerEvents="none";
+  setTimeout(()=>c.el.remove(), 600);
+  if (openId === c.id) closeOrder();
+  layout();
+}
+function runAway(c){
+  run++; toast(`손님이 도망갔어요! (${run}/${MAX_RUN})`, true);
+  c.el.style.left = "1000px"; removeCust(c);
+  updateHud();
+  if (run >= MAX_RUN) finish("run");
+}
+
+/* 주문(문제) 창 */
+function openOrder(id){
+  const c = custs.find(x=>x.id===id); if (!c || !running) return;
+  openId = id;
+  $("oQ").innerHTML = c.p.q + "<br>= ?";
+  $("choices").innerHTML = c.p.opts.map(v=>`<button class="choice" data-v="${v}">${VAL[v]}</button>`).join("");
+  document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>answer(c, b.dataset.v));
+  $("order").classList.add("on");
+}
+function closeOrder(){ openId = null; $("order").classList.remove("on"); }
+function drawWatch(left){
+  const pct = Math.max(0,left)/PATIENCE, a = (1-pct)*2*Math.PI;
+  const x = 45 + 36*Math.sin(a), y = 48 - 36*Math.cos(a);
+  $("swArc").setAttribute("d", pct>=1 ? "" : `M45 48 L45 12 A36 36 0 ${a>Math.PI?1:0} 1 ${x} ${y} Z`);
+  $("swTxt").textContent = Math.ceil(Math.max(0,left));
+}
+function answer(c, v){
+  if (!custs.includes(c)) return;
+  closeOrder();
+  if (v === c.p.ans){
+    sold++; money += PRICE;
+    const pm = document.createElement("div"); pm.className="plusmoney"; pm.textContent = "+10,000원"; $("s-play").appendChild(pm); setTimeout(()=>pm.remove(),1300);
+    c.el.querySelector(".face").innerHTML = "😋<br>맛있다!";
+    removeCust(c);
+    while (money >= EXT_COST && closeMin < GOAL_CLOSE){ money -= EXT_COST; closeMin += EXT_MIN; toast(`💰 영업시간 30분 연장! 종료 ${hhmm(closeMin)}`); }
+  } else {
+    free++;
+    c.el.querySelector(".face").innerHTML = "공짜다~";
+    removeCust(c);
+    // 사장님 회초리
+    $("owner").innerHTML = ownerSVG(true); $("owner").classList.remove("hit"); void $("owner").offsetWidth; $("owner").classList.add("hit");
+    const rod = document.createElement("div"); rod.className="rod"; rod.textContent="🥢"; $("s-play").appendChild(rod);
+    const o = document.createElement("div"); o.className="ouch hand"; o.textContent="찰싹! 아야!"; $("s-play").appendChild(o);
+    setTimeout(()=>{ rod.remove(); o.remove(); $("owner").innerHTML = ownerSVG(false); }, 1100);
+    toast(`틀렸어요! ${c.p.q} = ${plain(c.p.ans)} · 오믈렛 무료 제공`, true);
+  }
+  updateHud();
+}
+const plain = v=>({ "r2/2":"√2/2","r3/2":"√3/2","r3/3":"√3/3","r3":"√3" }[v] || v);
+function toast(msg, red){ const t=document.createElement("div"); t.className="toast"+(red?" red":""); t.textContent=msg; $("s-play").appendChild(t); setTimeout(()=>t.remove(),2300); }
+
+/* 4·6. 결과 */
+function finish(kind){
+  running = false; cancelAnimationFrame(raf); closeOrder();
+  const big = $("endBig");
+  if (kind==="win"){ big.textContent = "10시가 됐다!"; big.className = "big hand"; $("endMsg").textContent = "영업 종료 시간을 10시까지 늘렸어요. 당신은 장사의 신!"; }
+  else if (kind==="run"){ big.textContent = "손님이 다 도망갔다..."; big.className = "big hand lose"; $("endMsg").textContent = `손님 ${MAX_RUN}명이 기다리다 도망갔어요.`; }
+  else { big.textContent = `${hhmm(closeMin)} 영업 종료`; big.className = "big hand lose"; $("endMsg").textContent = "10시까지 영업시간을 늘리지 못했어요. 더 빨리 주문을 받아 볼까요?"; }
+  const total = sold*PRICE;
+  $("endStats").innerHTML = `<span>판매한 오믈렛 <b>${sold}</b>개</span><span>번 돈 <b>${won(total)}</b></span><span>무료 제공 <b>${free}</b>개</span><span>도망간 손님 <b>${run}</b>명</span><span>영업 종료 <b>${hhmm(closeMin)}</b></span>`;
+  show("s-end");
+}
+
+/* ---------- 규칙 화면 그림 ---------- */
+$("bgRules").innerHTML = shopSVG() + `<g transform="translate(60,210)">${ownerSVG(false)}</g>`;
+$("ruleCust").innerHTML = [["cos 60°",300],["tan 45°",400]].map(([q,x])=>`<div class="cust" style="left:${x}px;top:250px;cursor:default;transform:scale(.85)">${custSVG(1)}<div class="face">${q}</div></div>`).join("");
+
+/* ---- 접속 기기 화면에 자동 맞춤 ---- */
+(function(){
+  const fit = $("fit");
+  const vp = document.getElementById("vp"), hint = document.getElementById("rotHint");
+  const VW = ()=>vp.clientWidth || innerWidth, VH = ()=>vp.clientHeight || innerHeight;
+  function fitGame(){
+    if (hint && !hint.dataset.off) hint.style.display = (VW() < 700 && VH() > VW()) ? "flex" : "none"; const s = Math.min((VW()-16)/fit.offsetWidth, (VH()-16)/fit.offsetHeight, 2); fit.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  addEventListener("resize", fitGame); addEventListener("orientationchange", ()=>setTimeout(fitGame,200));
+  if (window.ResizeObserver) new ResizeObserver(fitGame).observe(fit);
+  fitGame();
+})();
+</script>
+</body>
+</html>

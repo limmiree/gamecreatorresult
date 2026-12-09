@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>효자 메이커 | 4반 수학 게임</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.39.3/dist/galmuri.css">
+<style>
+  :root{--shell:#f2c9c4;--shell2:#e3a9a3;--lcd:#e9e5c8;--lcd2:#d9d4b0;--ink:#2e2a22;--soft:#6b6452;
+        --hp:#d9483b;--joy:#3b6fd9;--money:#e0ac1a;--iq:#3a9a4a;--hyo:#8a4fd0}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Galmuri11","Galmuri9",monospace,"Malgun Gothic";background:#f7efe4;color:var(--ink);overflow:hidden;height:100vh;height:100dvh;
+       background-image:radial-gradient(#e9dcc8 2px,transparent 2px);background-size:24px 24px}
+  #fit{position:absolute;left:50%;top:50%;width:960px;display:flex;flex-direction:column;gap:8px;transform-origin:center center}
+  .home-bar{display:flex}
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);border:3px solid var(--ink);background:#fff;font-family:inherit;box-shadow:3px 3px 0 var(--ink)}
+  svg{shape-rendering:crispEdges}
+  button{font-family:inherit;cursor:pointer;color:var(--ink)}
+
+  /* 다마고치 기기 */
+  #device{width:960px;height:640px;position:relative;background:var(--shell);border:5px solid var(--ink);border-radius:60px 60px 90px 90px;box-shadow:inset -14px -14px 0 var(--shell2),8px 8px 0 var(--ink);padding:26px 40px 0}
+  .brand{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:16px;letter-spacing:6px;color:#a8665e}
+  .dots{position:absolute;left:70px;bottom:16px;display:flex;gap:10px}
+  .dots i{width:20px;height:20px;border-radius:50%;background:#fff3c4;border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+  #lcd{position:relative;height:560px;background:var(--lcd);border:5px solid var(--ink);border-radius:24px;overflow:hidden;
+       box-shadow:inset 6px 6px 0 rgba(0,0,0,.08);background-image:linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.035) 1px,transparent 1px);background-size:4px 4px}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  .pix{image-rendering:pixelated}
+
+  .btn{background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px 22px;font-size:20px}
+  .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  .btn.pink{background:#ffd9d4}
+
+  /* 인트로 */
+  .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:30px}
+  .logo{font-size:64px;letter-spacing:4px;text-shadow:4px 4px 0 #f2c9c4}
+  .story{max-width:640px;font-size:18px;line-height:1.9;background:#fff;border:3px solid var(--ink);padding:16px 22px;box-shadow:4px 4px 0 var(--ink);text-align:left}
+
+  /* 2. 규칙 */
+  .rule-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .rule-h{font-size:52px}
+  .rule-big{font-size:42px;margin-bottom:6px}
+  .rule-list{background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:14px 22px;font-size:15px;line-height:1.9;max-width:720px}
+  .rule-list b{color:var(--hyo)}
+
+  /* 1. 메인 (스토리보드 1) */
+  .date{position:absolute;left:24px;top:18px;font-size:30px;line-height:1.25}
+  .date small{display:block;font-size:22px}
+  .stats{position:absolute;left:24px;top:132px;display:flex;flex-direction:column;gap:14px;width:300px}
+  .stat{display:flex;align-items:center;gap:8px;font-size:15px}
+  .stat .ic{width:26px;text-align:center;font-size:18px}
+  .stat .nm{width:40px}
+  .bar{flex:1;height:22px;border:3px solid var(--ink);background:#fff;position:relative}
+  .bar i{position:absolute;left:0;top:0;bottom:0;transition:width .6s steps(10)}
+  .stat .v{width:34px;text-align:right}
+  .stat .d{width:44px;font-size:14px}
+  .stat .d.up{color:var(--iq)} .stat .d.dn{color:var(--hp)}
+  .kid{position:absolute;left:350px;top:70px;width:300px;height:300px;display:flex;align-items:flex-end;justify-content:center}
+  .kid svg{width:100%;height:100%}
+  .kid .bounce{width:100%;height:100%;animation:hop 1s steps(2) infinite}
+  @keyframes hop{50%{transform:translateY(-6px)}}
+  .bubble{position:absolute;left:300px;top:395px;width:330px;background:#fff;border:3px solid var(--ink);padding:10px 14px;font-size:15px;line-height:1.6;box-shadow:3px 3px 0 var(--ink);min-height:56px}
+  .doc{position:absolute;right:30px;top:20px;width:56px;height:68px;background:#fff;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 10px;cursor:pointer}
+  .doc i{height:4px;background:var(--ink)}
+  .doc:hover{background:#fff6d6}
+  .next{position:absolute;right:30px;bottom:24px;width:190px;cursor:pointer;background:none;border:none}
+  .next .lab{font-size:22px;margin-bottom:4px;text-align:center}
+  .next .podium{height:120px;border:4px solid var(--ink);background:#fff;display:flex;align-items:center;justify-content:center;font-size:56px;letter-spacing:-10px;box-shadow:4px 4px 0 var(--ink);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+  .next:hover .podium{background:#fff6d6}
+  .next:active{transform:translate(3px,3px)}
+  .turn{position:absolute;right:240px;bottom:30px;font-size:14px;color:var(--soft)}
+
+  /* 3. 문제 (스토리보드 3) */
+  .panel{position:absolute;left:24px;top:24px;right:24px;bottom:24px;border:4px solid var(--ink);background:#fbf9ec;display:grid;grid-template-columns:300px 1fr;gap:0}
+  .ev{border-right:4px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;background:#f3efd5}
+  .ev .scene{width:240px;height:240px;border:4px solid var(--ink);background:#fff;position:relative;display:flex;align-items:flex-end;justify-content:center}
+  .ev .scene svg{width:170px;height:200px}
+  .ev .scene .icon{position:absolute;right:10px;top:8px;font-size:44px}
+  .ev .age{font-size:16px}
+  .ev .sit{font-size:15px;line-height:1.6;text-align:center}
+  .qside{padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+  .qlv{align-self:flex-start;font-size:13px;border:2px solid var(--ink);padding:2px 8px;background:#fff}
+  .qtext{font-size:19px;line-height:1.7;flex:1}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opt{background:#fff;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px;font-size:18px;border-radius:30px;text-align:center}
+  .opt:hover{background:#fff6d6}
+
+  /* 4·5. 결과 (스토리보드 4·5) */
+  .res-panel{position:absolute;left:24px;top:24px;right:24px;bottom:24px;border:4px solid var(--ink);background:#fbf9ec;display:grid;grid-template-columns:300px 1fr}
+  .res-panel .ev .scene{background:#fff}
+  .res-side{padding:28px;display:flex;flex-direction:column;gap:16px}
+  .res-title{font-size:46px}
+  .res-ans{font-size:16px;color:var(--soft)}
+  .changes{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:26px}
+  .changes span{padding:2px 0}
+  .res-side .btn{align-self:flex-end;margin-top:auto}
+
+  /* 6. 엔딩 */
+  .ending{position:absolute;inset:0}
+  .end-title{position:absolute;left:30px;top:24px;font-size:44px;color:var(--hyo);line-height:1.2;max-width:460px;transform:rotate(-3deg)}
+  .end-grade{position:absolute;right:40px;top:30px;font-size:180px;line-height:1;color:var(--ink);font-family:"Galmuri11",monospace}
+  .end-kid{position:absolute;left:330px;top:80px;width:280px;height:340px}
+  .end-kid svg{width:100%;height:100%}
+  .end-desc{position:absolute;left:30px;top:170px;width:300px;font-size:15px;line-height:1.8}
+  .end-stats{position:absolute;left:30px;bottom:24px;display:flex;gap:10px;flex-wrap:wrap;width:600px}
+  .end-stats span{background:#fff;border:3px solid var(--ink);padding:4px 10px;font-size:15px}
+  .end-btn{position:absolute;right:30px;bottom:24px}
+  .confetti{position:absolute;width:10px;height:10px;pointer-events:none}
+
+  /* ---- 기기 화면 맞춤 (휴대폰·태블릿·노트북) ---- */
+  html,body{width:100%;height:100%;overflow:hidden}
+  #vp{position:fixed;inset:0;overflow:hidden;touch-action:manipulation}
+  #rotHint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:999;display:none;align-items:center;gap:10px;
+           background:rgba(20,20,30,.88);color:#fff;font:700 14px Pretendard,"Malgun Gothic",sans-serif;padding:8px 10px 8px 16px;border-radius:999px;white-space:nowrap}
+  #rotHint button{background:#fff;color:#222;border:none;border-radius:50%;width:26px;height:26px;font-weight:900;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="vp">
+<div id="fit">
+<div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
+<div id="device">
+  <div id="lcd">
+
+    <!-- 인트로 -->
+    <section class="screen on" id="s-intro">
+      <div class="intro">
+        <div class="logo">효자 메이커</div>
+        <div class="story">추운 2011년의 겨울, 크리스마스를 앞둔 어느 날,<br>광명시의 한 산부인과에서 작은 아이가 태어난다.<br>이 아이를 <b>대한민국 최고의 효자</b>로 만들어 행복한 노년을 보내자!</div>
+        <button class="btn pink" onclick="show('s-rules')">▶ 시작</button>
+      </div>
+    </section>
+
+    <!-- 2. 규칙 -->
+    <section class="screen" id="s-rules">
+      <div class="rule-wrap">
+        <div class="rule-h">〈 규칙 〉</div>
+        <div class="rule-big">애를 잘 키우세요</div>
+        <div class="rule-list">
+          · <b>다음 해로</b> 버튼을 누르면 2년이 흐르고, 이벤트와 함께 수학 문제가 나와요.<br>
+          · 문제를 맞히면 아이의 상태가 좋아지고, 틀리면 나빠져요.<br>
+          · 해마다 건강·행복은 조금씩 오르내리고, 재산·효도는 5씩 줄어요.<br>
+          · 상태 중 하나라도 <b>0</b>이 되면 게임 오버! &nbsp;아이가 20살이 되면 엔딩을 봐요.
+        </div>
+        <button class="btn pink" onclick="enterMain()">확인</button>
+      </div>
+    </section>
+
+    <!-- 1. 메인 (시작 화면) -->
+    <section class="screen" id="s-main">
+      <div class="date" id="date"></div>
+      <div class="stats" id="stats"></div>
+      <div class="kid"><div class="bounce" id="kidMain"></div></div>
+      <div class="bubble" id="bubble"></div>
+      <div class="doc" onclick="show('s-rules')" title="규칙 보기"><i></i><i></i><i></i></div>
+      <div class="turn" id="turnInfo"></div>
+      <button class="next" onclick="nextYear()"><div class="lab">다음 해로</div><div class="podium">▷▷</div></button>
+    </section>
+
+    <!-- 3. 문제 -->
+    <section class="screen" id="s-q">
+      <div class="panel">
+        <div class="ev"><div class="age" id="qAge"></div><div class="scene"><span class="icon" id="qIcon"></span><div id="qKid"></div></div><div class="sit" id="qSit"></div></div>
+        <div class="qside"><span class="qlv" id="qLv"></span><div class="qtext" id="qText"></div><div class="opts" id="opts"></div></div>
+      </div>
+    </section>
+
+    <!-- 4·5. 정답 / 오답 -->
+    <section class="screen" id="s-res">
+      <div class="res-panel">
+        <div class="ev"><div class="scene" id="rScene"></div><div class="sit" id="rSit"></div></div>
+        <div class="res-side">
+          <div class="res-title" id="rTitle"></div>
+          <div class="res-ans" id="rAns"></div>
+          <div class="changes" id="rChanges"></div>
+          <button class="btn pink" onclick="afterResult()">확인 ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 엔딩 -->
+    <section class="screen" id="s-end">
+      <div class="ending">
+        <div class="end-title" id="eTitle"></div>
+        <div class="end-grade" id="eGrade"></div>
+        <div class="end-desc" id="eDesc"></div>
+        <div class="end-kid" id="eKid"></div>
+        <div class="end-stats" id="eStats"></div>
+        <button class="btn pink end-btn" onclick="restart()">다시 키우기</button>
+      </div>
+    </section>
+  </div>
+  <div class="dots"><i></i><i></i><i></i></div>
+  <div class="brand">HYOJA MAKER · 2011</div>
+</div>
+</div>
+<div id="rotHint">📱 휴대폰을 가로로 돌리면 더 크게 보여요 <button onclick="this.parentNode.dataset.off=1;this.parentNode.style.display='none'">✕</button></div>
+</div><!-- /#vp -->
+
+<script>
+/* =========================================================
+   능력치
+   ========================================================= */
+const STATS = [
+  {k:"hp",   nm:"건강", ic:"♥", col:"var(--hp)"},
+  {k:"joy",  nm:"행복", ic:"☺", col:"var(--joy)"},
+  {k:"money",nm:"재산", ic:"₩", col:"var(--money)"},
+  {k:"iq",   nm:"지능", ic:"✎", col:"var(--iq)"},
+  {k:"hyo",  nm:"효도", ic:"✿", col:"var(--hyo)"},
+];
+const NM = Object.fromEntries(STATS.map(s=>[s.k,s.nm]));
+
+/* =========================================================
+   이벤트 + 문제 (30426 임도윤 기획서)
+   ok/bad: 정답·오답일 때 능력치 변화
+   ========================================================= */
+const EVENTS = [
+  {lv:"하", icon:"🍚", sit:"아이가 배고프다며 밥을 달라고 한다.",
+   q:"밥을 담을 원형 그릇의 반지름이 5cm이다. 그릇의 밑면 넓이는 얼마인가? (원주율 3.14)",
+   a:"78.5cm²", w:["31.4cm²","15.7cm²","25cm²"],
+   ok:{hp:10,joy:10,hyo:10}, bad:{hp:-10,joy:-10,hyo:-10}},
+  {lv:"하", icon:"📝", sit:"아이가 수학 시험을 준비하고 있다.",
+   q:"이차방정식 x² − 9 = 0 의 두 근을 구하시오.",
+   a:"x = 3, −3", w:["x = 9, −9","x = 3","x = √3, −√3"],
+   ok:{iq:15,joy:5,hyo:5}, bad:{iq:-10,joy:-5}},
+  {lv:"하", icon:"🎮", sit:"아이가 새로운 게임기를 사고 싶어 한다.",
+   q:"게임기 가격이 150,000원이고 매달 30,000원씩 저금한다면 게임기를 사기까지 몇 개월이 필요한가?",
+   a:"5개월", w:["4개월","6개월","3개월"],
+   ok:{joy:15,money:10,hyo:10}, bad:{joy:-10,money:-5,hyo:-5}},
+  {lv:"중", icon:"🏥", sit:"아이가 아파서 병원에 가야 한다.",
+   q:"병원 진료비는 25,000원이고 약값은 진료비의 40%이다. 총비용에서 5,000원을 할인받았다면 실제 지불 금액은 얼마인가?",
+   a:"30,000원", w:["35,000원","20,000원","40,000원"],
+   ok:{hp:20,money:-5,hyo:10}, bad:{hp:-15,money:-10}},
+  {lv:"중", icon:"🐶", sit:"아이가 강아지를 키우고 싶어 한다. 강아지의 놀이터를 만들어 주기로 했다.",
+   q:"직사각형 모양의 놀이터의 가로 길이는 세로 길이보다 3m 길다. 놀이터의 넓이가 40m²일 때 가로와 세로의 길이를 각각 구하시오.",
+   a:"가로 8m, 세로 5m", w:["가로 5m, 세로 8m","가로 10m, 세로 4m","가로 7m, 세로 4m"],
+   ok:{hp:10,joy:15,hyo:10}, bad:{joy:-10,hyo:-5}},
+  {lv:"중", icon:"🎹", sit:"아이가 음악 학원과 미술 학원 중 어디에 다닐지 고민하고 있다.",
+   q:"음악 학원은 가입비 30,000원에 매달 50,000원이고, 미술 학원은 가입비 없이 매달 60,000원이다. 두 학원의 총비용이 같아지는 것은 몇 개월 후인가?",
+   a:"3개월 후", w:["2개월 후","5개월 후","6개월 후"],
+   ok:{iq:15,joy:5,money:10,hyo:10,hp:5}, bad:{iq:-5,money:-10}},
+  {lv:"상", icon:"🎁", sit:"아이가 생일 선물로 장난감을 사달라고 한다.",
+   q:"장난감의 원래 가격은 40,000원이다. 첫 번째 할인에서 20%를 할인하고, 할인된 가격에서 추가로 10%를 할인한다. 최종 가격은 얼마인가?",
+   a:"28,800원", w:["28,000원","30,000원","32,000원"],
+   ok:{joy:10,money:10,hyo:15}, bad:{joy:-5,money:-5,hyo:-10}},
+  {lv:"상", icon:"🚗", sit:"아이와 가족 여행을 떠나려고 한다.",
+   q:"A 도시에서 B 도시까지의 거리는 120km이다. 갈 때는 시속 40km로, 돌아올 때는 시속 60km로 이동했다. 왕복에 걸린 총시간과 왕복 평균 속력을 구하시오.",
+   a:"5시간, 48km/h", w:["5시간, 50km/h","6시간, 48km/h","4시간, 50km/h"],
+   ok:{hp:10,joy:10,money:5,hyo:15}, bad:{joy:-10,hyo:-10}},
+  {lv:"상", icon:"🎓", sit:"아이가 대학 입시를 준비하고 있다. 마지막 모의고사에서 좋은 성적을 거둬야 한다.",
+   q:"수학 시험 점수는 총 100점이고, 객관식 점수는 주관식 점수의 2배보다 10점 높다. 객관식 점수와 주관식 점수를 각각 구하시오.",
+   a:"객관식 70점, 주관식 30점", w:["객관식 60점, 주관식 40점","객관식 80점, 주관식 20점","객관식 65점, 주관식 35점"],
+   ok:{iq:20,joy:5,hyo:10,hp:5}, bad:{iq:-10,joy:-10}},
+];
+
+/* =========================================================
+   도트 캐릭터
+   ========================================================= */
+function sprite(rows, pal){
+  const w = Math.max(...rows.map(r=>r.length)), h = rows.length;
+  let s = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax meet">`;
+  rows.forEach((r,y)=>{ for(let x=0;x<r.length;x++){ const c=pal[r[x]]; if(c) s+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`; } });
+  return s+`</svg>`;
+}
+const PAL = {b:"#f6efd9",B:"#e7b6c9",o:"#2e2a22",s:"#f4cfa8",e:"#2e2a22",r:"#f19a9a",m:"#b2443b",h:"#4a3324",c:"#6d9be0",p:"#3e4a6b",k:"#2e2a22",x:"#d9483b",g:"#2e2a22",y:"#e0ac1a",w:"#fff"};
+// 얼굴 표정: n 보통, h 웃음, x 기절(X눈)
+function babyRows(mood){
+  const eyes = mood==="x" ? "..oxsssxso..." : "..osesseso...";
+  const mouth = mood==="h" ? "..ossmmsso..." : mood==="x" ? "..osmssmso..." : "..osssmsso...";
+  return ["....oooooo....","...obbbbbbo...","..obossssobo..","..os"+"ssssss"+"so..",eyes.padEnd(14,"."),"..osrsssrso...",mouth.padEnd(14,"."),"...osssso.....",
+          "..oooooooooo..",".obBbbbbbbBbo.",".obbbbBbbbbbo.",".obBbbbbbbBbo.","..obbbbbbbbo..","...oooooooo..."];
+}
+function kidRows(mood, tall, cap){
+  const eyes = mood==="x" ? "..hsxssssxsh.." : "..hsessssesh..";
+  const m1 = mood==="h" ? "...ssmssmss..." : mood==="x" ? "....smmmms...." : "...sssmmsss...";
+  const m2 = mood==="h" ? "....smmmms...." : mood==="x" ? "...ssmssmss..." : "....ssssss....";
+  const top = cap ? ["......y.......","..gggggggggg..",".gggggggggggg.","...gggggggg.y.","...hhhhhhhh.y."] : ["....hhhhhh....","...hhhhhhhh..."];
+  const body = ["...cccccccc...","..cccccccccc..",".sccccccccccs.",".sccccccccccs."];
+  const extra = tall ? [".sccccccccccs.","..cccccccccc.."] : [];
+  return [...top,"..hhsssssshh..",eyes,"..hssssssssh..","...ssrssrss...",m1,m2,...body,...extra,"...pppppppp...","...ppp..ppp...","...ppp..ppp...",...(tall?["...ppp..ppp..."]:[]),"..kkkk..kkkk.."];
+}
+function kidSVG(age, mood="n"){
+  if (age < 2) return sprite(babyRows(mood), PAL);
+  if (age >= 20) return sprite(kidRows(mood, true, true), {...PAL, c:"#2e2a22"});
+  return sprite(kidRows(mood, age>=12, false), {...PAL, c: age>=12 ? "#5a7a4a" : "#6d9be0"});
+}
+
+/* =========================================================
+   상태 / 진행
+   ========================================================= */
+const $ = id=>document.getElementById(id);
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+const clamp = v=>Math.max(0, Math.min(100, Math.round(v)));
+const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+let st, age, turn, lastDelta={}, pending=null, gameOver=false;
+
+function restart(){
+  st = {hp:50, joy:50, money:50, iq:50, hyo:50}; age = 0; turn = 0; lastDelta = {}; gameOver=false;
+  show("s-intro");
+}
+function enterMain(){ renderMain("응애~ 2011년 12월 23일, 아기가 태어났어요!"); show("s-main"); }
+
+function renderMain(msg){
+  const year = 2011 + age;
+  $("date").innerHTML = `${year}.12.23<small>${age}세</small>`;
+  $("stats").innerHTML = STATS.map(s=>{
+    const d = lastDelta[s.k];
+    return `<div class="stat"><span class="ic" style="color:${s.col}">${s.ic}</span><span class="nm">${s.nm}</span>
+      <span class="bar"><i style="width:${st[s.k]}%;background:${s.col}"></i></span><span class="v">${st[s.k]}</span>
+      <span class="d ${d>0?"up":d<0?"dn":""}">${d?(d>0?"+":"")+d:""}</span></div>`;
+  }).join("");
+  $("kidMain").innerHTML = kidSVG(age, "n");
+  $("bubble").textContent = msg || "";
+  $("turnInfo").textContent = turn < EVENTS.length ? `이벤트 ${turn} / ${EVENTS.length} 완료` : "이제 스무 살이 돼요!";
+}
+function applyDelta(d){
+  const real = {};
+  for (const k in d){ const before = st[k]; st[k] = clamp(st[k] + d[k]); real[k] = st[k]-before; }
+  return real;
+}
+function mergeDelta(a,b){ const r={...a}; for(const k in b) r[k]=(r[k]||0)+b[k]; return r; }
+function deadStat(){ return STATS.find(s=>st[s.k]<=0); }
+
+/* 다음 해로 */
+function nextYear(){
+  if (gameOver) return;
+  if (turn >= EVENTS.length){
+    // 마지막 턴: 20살 → 엔딩 (수치 감소 없음)
+    age = 20; ending(); return;
+  }
+  age += 2;
+  const yearly = applyDelta({hp:rnd(), joy:rnd(), money:-5, hyo:-5});
+  lastDelta = yearly;
+  const dead = deadStat();
+  if (dead){ renderMain(); gameOverEnd(dead); return; }
+  openEvent(EVENTS[turn], yearly);
+}
+const rnd = ()=>Math.floor(Math.random()*21)-10;
+
+/* 3. 문제 */
+function openEvent(ev, yearly){
+  pending = {ev, yearly};
+  $("qAge").textContent = `${2011+age}년 · ${age}세`;
+  $("qIcon").textContent = ev.icon;
+  $("qKid").innerHTML = kidSVG(age, "n");
+  $("qSit").textContent = ev.sit;
+  $("qLv").textContent = `${turn+1}번 문제 · 난이도 ${ev.lv}`;
+  $("qText").textContent = ev.q;
+  $("opts").innerHTML = shuffle([ev.a, ...ev.w]).map(o=>`<button class="opt" data-v="${o}">${o}</button>`).join("");
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(b.dataset.v));
+  show("s-q");
+}
+/* 4·5. 정답 / 오답 */
+function answer(v){
+  const ev = pending.ev, ok = v===ev.a;
+  const real = applyDelta(ok ? ev.ok : ev.bad);
+  lastDelta = mergeDelta(pending.yearly, real);
+  $("rScene").innerHTML = `<div style="width:170px;height:200px">${kidSVG(age, ok?"h":"x")}</div>`;
+  $("rSit").textContent = ev.sit;
+  $("rTitle").textContent = ok ? "정답 입니다" : "오답 입니다";
+  $("rTitle").style.color = ok ? "var(--ink)" : "var(--hp)";
+  $("rAns").textContent = ok ? `정답: ${ev.a}` : `정답은 「${ev.a}」 였어요`;
+  const col = Object.fromEntries(STATS.map(s=>[s.k,s.col]));
+  const items = Object.entries(real).filter(([,d])=>d!==0);
+  $("rChanges").innerHTML = items.length ? items.map(([k,d])=>`<span style="color:${col[k]}">${NM[k]}${d>0?"+":""}${d}</span>`).join("")
+                                         : `<span style="color:var(--soft)">변화 없음</span>`;
+  turn++;
+  show("s-res");
+}
+function afterResult(){
+  const dead = deadStat();
+  if (dead){ gameOverEnd(dead); return; }
+  const msgs = ["무럭무럭 자라고 있어요.","오늘도 평화로운 하루.","부모님 사랑해요~","쑥쑥 크는 중!","다음엔 무슨 일이 생길까?"];
+  renderMain(msgs[Math.floor(Math.random()*msgs.length)]);
+  show("s-main");
+}
+
+/* 6. 엔딩 */
+const ENDINGS = [
+  {t:"세계 최고의 효자", g:"S+", d:"효도도, 건강도, 행복도, 지능도 모두 최고! 전 세계가 인정한 효자로 자랐어요.", test:(h,m)=>h>=100 && m>=90},
+  {t:"대한민국 최고의 효자", g:"S", d:"대한민국 최고의 효자! 부모님은 행복한 노년을 보내게 되었어요.", test:(h,m)=>h>=90 && m>=90},
+  {t:"경기도 최고의 효자", g:"A", d:"도내 최고의 효자로 소문이 자자해요!", test:(h,m)=>h>=80 && m>=80},
+  {t:"광명시 최고의 효자", g:"B", d:"광명시에서 모르는 사람이 없는 효자가 되었어요.", test:(h,m)=>h>=70 && m>=70},
+  {t:"그냥 사람", g:"C", d:"평범하게 잘 자랐어요. 나쁘지 않아요!", test:(h,m)=>h>=30 && m>=30},
+  {t:"불효자", g:"D", d:"아이가 조금 삐뚤어졌어요... 다시 키워 볼까요?", test:(h,m)=>h>=20},
+  {t:"패륜아", g:"F", d:"아이가 나쁜 길로 빠지고 말았어요...", test:()=>true},
+];
+function ending(){
+  const others = Math.min(st.hp, st.joy, st.iq);   // 재산을 제외한 나머지
+  const e = ENDINGS.find(x=>x.test(st.hyo, others));
+  showEnding(e.t, e.g, e.d, ENDINGS.indexOf(e) <= 3);
+}
+function gameOverEnd(dead){
+  gameOver = true;
+  const why = {hp:"아이가 너무 아파요...", joy:"아이가 마음의 상처를 받았어요...", money:"집안의 재산이 바닥났어요...", iq:"아이가 공부를 완전히 놓아 버렸어요...", hyo:"아이가 집을 나가 버렸어요..."}[dead.k];
+  showEnding("게임 오버", "F", `${dead.nm} 수치가 0이 되었어요. ${why}`, false, true);
+}
+function showEnding(title, grade, desc, happy, over){
+  $("eTitle").textContent = title;
+  $("eGrade").textContent = grade;
+  $("eDesc").textContent = `${2011+age}년 · ${age}세\n${desc}`; $("eDesc").style.whiteSpace = "pre-line";
+  $("eKid").innerHTML = kidSVG(over ? Math.max(age,2) : 20, over ? "x" : happy ? "h" : "n");
+  $("eStats").innerHTML = STATS.map(s=>`<span style="color:${s.col}">${s.nm} ${st[s.k]}</span>`).join("");
+  show("s-end");
+  if (happy) confetti();
+}
+function confetti(){
+  const box = $("s-end");
+  for (let i=0;i<40;i++){
+    const c = document.createElement("i"); c.className="confetti";
+    c.style.left = (Math.random()*880)+"px"; c.style.top = "-20px";
+    c.style.background = ["#d9483b","#3b6fd9","#e0ac1a","#3a9a4a","#8a4fd0"][i%5];
+    box.appendChild(c);
+    c.animate([{transform:"translateY(0)"},{transform:`translateY(${560+Math.random()*80}px) rotate(${Math.random()*720}deg)`}],{duration:2000+Math.random()*1500,easing:"steps(20)",fill:"forwards"});
+    setTimeout(()=>c.remove(), 3800);
+  }
+}
+
+restart();
+
+/* ---- 접속 기기 화면에 자동 맞춤 ---- */
+(function(){
+  const fit = $("fit");
+  const vp = document.getElementById("vp"), hint = document.getElementById("rotHint");
+  const VW = ()=>vp.clientWidth || innerWidth, VH = ()=>vp.clientHeight || innerHeight;
+  function fitGame(){
+    if (hint && !hint.dataset.off) hint.style.display = (VW() < 700 && VH() > VW()) ? "flex" : "none"; const s = Math.min((VW()-16)/fit.offsetWidth, (VH()-16)/fit.offsetHeight, 2); fit.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  addEventListener("resize", fitGame); addEventListener("orientationchange", ()=>setTimeout(fitGame,200));
+  if (window.ResizeObserver) new ResizeObserver(fitGame).observe(fit);
+  fitGame();
+})();
+</script>
+</body>
+</html>
