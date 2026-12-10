@@ -48,7 +48,6 @@
   .game-card h3{font-size:22px;font-weight:800;line-height:1.3}
   .game-card .concept{font-size:14px;color:var(--mint);font-weight:700}
   .game-card .desc{font-size:14px;color:var(--muted);line-height:1.6;flex:1}
-  .game-card .makers{font-size:13px;color:var(--muted)}
   .game-card .actions{display:flex;gap:8px;flex-wrap:wrap}
   .game-card.empty{border-style:dashed;opacity:.65}
 
@@ -78,7 +77,6 @@ const GAMES = {
   "2-1": {
     title:   "범인은 누구?",
     concept: "이차방정식 (이차방정식의 풀이)",
-    makers:  "정혜리",
     summary: "비 내리는 밤의 마을, 나는 도망 중인 마피아! 이차방정식을 풀어 20분 안에 시민 3명을 모두 기절시켜라.",
     howto:   "1. 마을 사람을 눌러 이차방정식 문제를 풀고, 맞히면 기절시킨다\n2. 의사 문제를 틀리면 기절한 시민이 모두 깨어나고, 경찰 문제를 틀리면 10초 구속!\n3. 안내표지판 문제를 풀면 시민 한 명을 알려 준다 (한 번만)\n※ 20분 안에 시민 3명을 모두 기절시키면 성공",
     math:    "마을 사람마다 이차방정식이 걸려 있어, 인수분해로 두 근을 모두 구해야 기절시킬 수 있어요.",
@@ -87,7 +85,6 @@ const GAMES = {
   "2-2": {
     title:   "풍선 팡팡",
     concept: "삼각비 (특수각의 삼각비 값)",
-    makers:  "이선우",
     summary: "하늘로 떠오르는 문제 풍선을 정답으로 쏘아 터뜨리는 슈팅 게임! 30점을 모으면 성공!",
     howto:   "1. 아래에서 답을 골라 장전한다\n2. 그 답이 맞는 문제 풍선을 눌러 쏜다 (맞히면 +1점)\n3. 틀린 풍선을 쏘거나 풍선이 날아가면 놓친 풍선 1개\n※ 30점이면 성공, 풍선 3개를 놓치면 실패",
     math:    "풍선마다 sin·cos·tan 특수각 문제가 적혀 있어, 값을 정확히 알아야 알맞은 답으로 쏠 수 있어요.",
@@ -97,7 +94,6 @@ const GAMES = {
   "3-1": {
     title:   "위대한 피자",
     concept: "삼각비 (특수각의 삼각비 값)",
-    makers:  "김예지",
     summary: "사장님이 외출한 사이, 삼각비 문제를 풀어 재료 자물쇠를 열고 원하는 피자를 만들어 보세요!",
     howto:   "1. 공통 문제를 풀어 도우와 토마토 소스를 얻는다\n2. 올리고 싶은 토핑을 골라 문제를 풀고 토핑을 얻는다\n3. 마지막 문제로 화덕을 열어 피자를 굽는다\n※ 제한시간 3분 — 사장님께 들키면 실패!",
     math:    "피자 재료마다 자물쇠가 걸려 있어, sin·cos·tan 특수각 값을 구해야 재료를 쓸 수 있어요.",
@@ -106,7 +102,6 @@ const GAMES = {
   "3-2": {
     title:   "모기 잡기",
     concept: "삼각비 (sin, cos, tan)",
-    makers:  "권대현",
     summary: "어두운 밤, 창문으로 들어오는 모기를 삼각비로 조준해 잡고 방 끝의 창문을 닫으러 가는 슈팅 게임!",
     howto:   "1. 문제 그림을 보고 답(각도·길이)을 계산해 입력한 뒤 발사한다\n2. 맞히면 모기를 잡고 앞으로 나아간다\n3. 틀리거나 시간이 지나면 모기에게 물린다 (3번 물리면 게임 오버)\n※ 제한시간 하 5초 · 중 30초 · 상 1분, 절반 안에 맞히면 2점",
     math:    "모기가 날아오는 각도와 거리를 sin·cos·tan으로 계산해야 에프킬라를 정확히 조준할 수 있어요.",
@@ -115,7 +110,6 @@ const GAMES = {
   "3-3": {
     title:   "피자가게에서 일하기",
     concept: "삼각비 (삼각비의 값)",
-    makers:  "나정원",
     summary: "피자가게 직원이 되어 손님의 주문을 받고, 삼각비 문제의 정답 카드로 토핑과 오븐 온도를 골라 피자를 완성하세요!",
     howto:   "1. 손님의 주문을 받는다\n2. 문제를 풀고 정답 카드가 붙은 토핑을 골라 넣는다 (잘못 넣으면 쓰레기통!)\n3. 정답 카드가 붙은 알맞은 온도의 오븐으로 피자를 굽는다\n4. 손님에게 피자를 건네면 평판이 오른다",
     math:    "토핑 통과 오븐마다 삼각비 값 카드가 붙어 있어, 문제의 답을 구해야 알맞은 토핑과 온도를 고를 수 있어요.",
@@ -124,7 +118,6 @@ const GAMES = {
   "4-1": {
     title:   "효자 메이커",
     concept: "중3 수학 종합 (원의 넓이 · 이차방정식 · 비율 · 속력)",
-    makers:  "임도윤",
     summary: "2011년 겨울 광명시에서 태어난 아기를 대한민국 최고의 효자로 키우는 다마고치 육성 게임!",
     howto:   "1. 다음 해로 버튼을 누르면 2년이 흐르고 이벤트가 생긴다\n2. 이벤트와 함께 나오는 수학 문제를 푼다 (맞히면 능력치 상승, 틀리면 하락)\n3. 아이가 20살이 되면 지금까지의 결과로 엔딩을 본다\n※ 건강·행복·재산·지능·효도 중 하나라도 0이 되면 게임 오버",
     math:    "밥그릇 넓이, 저금, 병원비, 놀이터 넓이, 할인, 여행 속력 등 생활 속 문제를 수학으로 풀어야 아이가 잘 자라요.",
@@ -133,7 +126,6 @@ const GAMES = {
   "4-2": {
     title:   "달팽이 키우기",
     concept: "통계 (최빈값) · 삼각비 · 이차방정식",
-    makers:  "황윤아",
     summary: "갓 태어난 달팽이에게 독이 없는 깨끗한 먹이를 골라 주며 자이언트 달팽이로 키우는 게임!",
     howto:   "1. 문제를 보고 정답이 적힌 풀잎(깨끗한 먹이)을 고른다\n2. 맞히면 달팽이가 한 단계 성장 (알 → 껍질 → 아기 → 조금 큰 → 자이언트)\n3. 틀리면 더러운 먹이! 한 단계 작아지고 하트 −1\n※ 하트 5개가 모두 없어지면 실패",
     math:    "고른 먹이의 빈도를 세어 최빈값을 확인하고, 문제의 정답을 구해야 깨끗한 먹이를 고를 수 있어요.",
@@ -142,7 +134,6 @@ const GAMES = {
   "4-3": {
     title:   "장사의 신",
     concept: "삼각비 (특수각의 삼각비 값)",
-    makers:  "강규빈",
     summary: "명동 불닭 오믈렛 가게 사장님이 되어, 삼각비 문제를 내는 손님들의 주문을 받아 영업 종료 시간을 10시까지 늘려라!",
     howto:   "1. 손님 얼굴을 누르면 얼굴에 써 있는 삼각비 문제가 나온다\n2. 맞히면 오믈렛 판매 +10,000원, 틀리면 무료 제공 + 사장님 회초리!\n3. 50,000원을 모을 때마다 영업 종료 시간이 30분 늘어난다\n※ 손님은 20초가 지나면 도망가요 (5명 도망가면 실패)",
     math:    "손님마다 sin·cos·tan 특수각 문제를 내서, 삼각비 값을 빨리 떠올려야 주문을 받을 수 있어요.",
@@ -193,7 +184,6 @@ function viewClass(c){
       <h3>${esc(g.title)}</h3>
       ${g.concept ? `<div class="concept">📐 ${esc(g.concept)}</div>` : ""}
       <p class="desc">${esc(g.summary||"")}</p>
-      ${g.makers ? `<div class="makers">만든 사람: ${esc(g.makers)}</div>` : ""}
       <div class="actions"><button class="btn btn-play" onclick="go('#/game/${id}')">선택하기 ▶</button></div></div>`;
   });
   return `
@@ -207,7 +197,7 @@ function viewGame(id){
   const [c] = id.split("-");
   if (!isReady(id)) return viewClass(c);
   const g = gameOf(id), link = safeLink(g.link);
-  const rows = [["만든 사람",g.makers],["사용한 수학 개념",g.concept],["게임 소개",g.summary],["게임 방법",g.howto],["수학이 쓰이는 곳",g.math]]
+  const rows = [["사용한 수학 개념",g.concept],["게임 소개",g.summary],["게임 방법",g.howto],["수학이 쓰이는 곳",g.math]]
     .filter(r=>r[1]).map(r=>`<div class="info-row"><div class="k">${r[0]}</div><div class="v">${esc(r[1])}</div></div>`).join("");
   return `
     <header><span class="logo" onclick="go('#/')">수학 게임 아케이드</span>
