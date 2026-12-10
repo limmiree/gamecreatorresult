@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>티라노사우르스에서 살아남기 | 5반 수학 게임</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5.0.0/700.css">
+<style>
+  :root{--ink:#1f2a1a;--jungle:#2f6b3a;--leaf:#4f9a4a;--sand:#d8b56a;--red:#e23b3b;--green:#1fae55;--orange:#f08a24;--purple:#8a4fd8}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:#13230f;color:var(--ink)}
+  .hand{font-family:"Gaegu",Pretendard,sans-serif;font-weight:700}
+  #vp{position:fixed;inset:0;overflow:hidden;touch-action:manipulation}
+  #fit{position:absolute;left:50%;top:50%;width:960px;display:flex;flex-direction:column;gap:8px;transform-origin:center center}
+  .home-bar{display:flex}
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#fff;border:2px solid #fff;background:rgba(0,0,0,.25)}
+  #rotHint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:999;display:none;align-items:center;gap:10px;background:rgba(20,20,30,.88);color:#fff;font:700 14px Pretendard,sans-serif;padding:8px 10px 8px 16px;border-radius:999px;white-space:nowrap}
+  #rotHint button{background:#fff;color:#222;border:none;border-radius:50%;width:26px;height:26px;font-weight:900}
+  #game{width:960px;height:640px;position:relative;overflow:hidden;border:4px solid #0b1408;border-radius:16px;background:#fff;user-select:none;-webkit-user-select:none}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  svg.bg{position:absolute;inset:0;width:100%;height:100%}
+  button{font-family:inherit;cursor:pointer}
+  .redbox{background:#fff;border:5px solid var(--red);border-radius:6px;color:var(--ink);box-shadow:4px 4px 0 rgba(0,0,0,.15)}
+  .redbox:hover{background:#fff3f3}
+
+  /* 1. 시작 */
+  #s-start{background:#fff}
+  .t1{position:absolute;left:40px;top:50px;font-size:62px;line-height:1.1;white-space:nowrap}
+  .t1 .g{color:var(--green)}
+  .t2{position:absolute;left:120px;top:140px;font-size:52px}
+  .start-btn{position:absolute;left:200px;top:260px;font-size:64px;padding:6px 60px}
+  .start-rex{position:absolute;right:10px;bottom:0;width:470px;height:330px}
+
+  /* 2. 규칙 */
+  #s-rules{background:#fff}
+  .rules{position:absolute;left:60px;top:60px;font-size:50px;line-height:1.6;color:var(--ink)}
+  .rules-sub{position:absolute;left:64px;top:340px;width:820px;font-size:17px;line-height:1.85;color:#444;border-top:3px dashed #ddd;padding-top:12px}
+  .rules-sub b{color:var(--red)}
+  .rules-btn{position:absolute;right:120px;top:250px;font-size:40px;padding:2px 26px}
+
+  /* 이름 / 이야기 */
+  .name-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;background:#fff;border:5px solid var(--ink);border-radius:18px;padding:26px;text-align:center;box-shadow:8px 8px 0 rgba(0,0,0,.3)}
+  .name-card h2{font-size:40px;margin-bottom:10px}
+  .name-card input{width:100%;font-size:28px;font-family:inherit;padding:10px 14px;border:4px solid var(--ink);border-radius:12px;text-align:center;outline:none}
+  .name-card button{margin-top:16px;font-size:30px;padding:4px 40px}
+  .caption{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;font-size:30px;padding:12px 28px;border-radius:16px;white-space:nowrap;z-index:5}
+  .skip{position:absolute;right:16px;top:14px;z-index:6;background:rgba(255,255,255,.85);border:2px solid var(--ink);border-radius:99px;padding:4px 14px;font-weight:800;font-size:14px}
+
+  /* 3. 문제 */
+  .hud{position:absolute;left:14px;top:12px;display:flex;gap:10px;z-index:6}
+  .pill{background:rgba(255,255,255,.9);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;font-size:17px}
+  .timer{position:absolute;right:18px;top:10px;z-index:6;font-size:44px;color:var(--red);text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff}
+  .timer small{display:block;font-size:18px;text-align:right;margin-top:-6px}
+  .bubble{position:absolute;left:360px;top:62px;width:470px;background:#fff;border:4px solid var(--ink);border-radius:20px;padding:14px 20px;z-index:6;box-shadow:4px 4px 0 rgba(0,0,0,.25)}
+  .bubble::before{content:"";position:absolute;left:-26px;top:30px;border:13px solid transparent;border-right-color:var(--ink)}
+  .bubble .who{font-size:15px;font-weight:800;color:#2f6b3a}
+  .bubble .q{font-size:30px;font-weight:900;line-height:1.35}
+  .choices{position:absolute;left:60px;right:60px;bottom:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;z-index:6}
+  .choice{height:130px;background:rgba(255,255,255,.88);border:5px solid var(--orange);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:4px 4px 0 rgba(0,0,0,.25)}
+  .choice:hover{background:#fff3dd}
+  .choice .n{font-size:24px;color:var(--orange);line-height:1}
+  .choice .v{font-size:32px;font-weight:900;color:var(--ink)}
+  .run{position:absolute;left:30px;top:330px;width:90px;height:110px;z-index:4}
+  .run.go{animation:bob .3s infinite alternate}
+  @keyframes bob{to{transform:translateY(-8px)}}
+  .rex{position:absolute;z-index:3;transition:left .8s ease}
+  .chase{position:absolute;left:14px;top:58px;z-index:6;display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px;color:#1f2a1a;background:rgba(255,255,255,.85);border-radius:99px;padding:3px 10px}
+  .chase .bar{width:200px;height:12px;background:#e6efe0;border:2px solid #1f2a1a;border-radius:99px;overflow:hidden}
+  .chase .bar i{display:block;height:100%;background:#ffd34d;transition:width .6s}
+
+  /* 4. 정답 / 5. 오답 */
+  .big-word{position:absolute;font-size:150px;line-height:1;z-index:5}
+  .next{position:absolute;right:30px;bottom:40px;z-index:6;background:#fff;border:5px solid var(--orange);color:var(--orange);font-size:34px;padding:2px 28px;border-radius:6px}
+  .next:hover{background:#fff3dd}
+  .info{position:absolute;left:30px;bottom:40px;z-index:6;background:rgba(255,255,255,.9);border:3px solid var(--ink);border-radius:12px;padding:8px 14px;font-weight:900;font-size:18px}
+  .count3{position:absolute;right:34px;bottom:40px;z-index:6;font-size:30px;color:var(--orange);background:#fff;border:5px solid var(--orange);padding:2px 22px;border-radius:6px}
+
+  /* 6. 결과 */
+  .res-title{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:72px;color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.45);z-index:5}
+  .res-sub{position:absolute;left:0;right:0;top:130px;text-align:center;font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.6);z-index:5}
+  .again{position:absolute;left:210px;bottom:90px;z-index:6;background:rgba(255,255,255,.88);border:5px solid var(--purple);color:var(--purple);font-size:34px;padding:2px 26px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="vp">
+<div id="fit">
+<div class="home-bar"><a class="home-btn" href="index.html">🏠 처음으로</a></div>
+<div id="game">
+
+  <!-- 1. 시작 -->
+  <section class="screen on" id="s-start">
+    <div class="t1 hand">티라노 조련사의 <span class="g">티라노사우르스</span></div>
+    <div class="t2 hand">에서 &nbsp;&nbsp;살아남기</div>
+    <button class="redbox hand start-btn" onclick="show('s-rules')">시작</button>
+    <svg class="start-rex" id="startRex" viewBox="0 0 470 330"></svg>
+  </section>
+
+  <!-- 2. 규칙 -->
+  <section class="screen" id="s-rules">
+    <div class="rules hand">2개 목숨 &nbsp;9개 문제<br>조련사의 문제를 풀고 1분 안에<br>3개 중 골라야 함</div>
+    <button class="redbox hand rules-btn" onclick="toName()">시작</button>
+    <div class="rules-sub">
+      🦖 티라노 위의 조련사가 <b>제곱근 문제</b>를 내요. <b>1분 안에</b> 정답이 쓰인 ① ② ③ 중 하나를 누르세요.<br>
+      🏃 맞히면 더 빨리 도망가요! 틀리거나 시간이 지나면 티라노에게 공격당해 <b>목숨 1개</b>를 잃어요.<br>
+      ❤️ 목숨은 <b>2개</b>. 9문제를 풀 때까지 2번 공격당하지 않으면 티라노가 포기하고 <b>승리!</b>
+    </div>
+  </section>
+
+  <!-- 이름 쓰기 + 이야기 -->
+  <section class="screen" id="s-name">
+    <svg class="bg" id="bgName" viewBox="0 0 960 640"></svg>
+    <div class="name-card">
+      <h2 class="hand">주인공 이름을 쓰세요</h2>
+      <input id="nameIn" maxlength="8" placeholder="예) 공룡탐험가" autocomplete="off">
+      <button class="redbox hand" onclick="startStory()">타임머신 출발!</button>
+    </div>
+  </section>
+  <section class="screen" id="s-story">
+    <svg class="bg" id="bgStory" viewBox="0 0 960 640"></svg>
+    <button class="skip" onclick="beginQuiz()">건너뛰기 ▶</button>
+    <div class="caption hand" id="caption"></div>
+  </section>
+
+  <!-- 3. 문제 -->
+  <section class="screen" id="s-q">
+    <svg class="bg" id="bgQ" viewBox="0 0 960 640"></svg>
+    <div class="hud"><span class="pill" id="lives"></span><span class="pill" id="qNo"></span></div>
+    <div class="chase">탈출까지 <span class="bar"><i id="escape"></i></span></div>
+    <div class="timer hand" id="timer">1:00<small>시간 제한</small></div>
+    <svg class="rex" id="qRex" viewBox="0 0 470 330" style="left:120px;top:110px;width:420px;height:295px"></svg>
+    <svg class="run go" id="runner" viewBox="0 0 90 110"></svg>
+    <div class="bubble"><div class="who">🦖 티라노 조련사</div><div class="q" id="qText"></div></div>
+    <div class="choices" id="choices"></div>
+  </section>
+
+  <!-- 4. 정답 -->
+  <section class="screen" id="s-ok">
+    <svg class="bg" id="bgOk" viewBox="0 0 960 640"></svg>
+    <div class="big-word hand" style="left:90px;bottom:120px;color:var(--green);text-shadow:3px 3px 0 #fff">정 &nbsp; 답</div>
+    <div class="info" id="okInfo"></div>
+    <button class="next hand" id="okNext" onclick="nextQ()">다음</button>
+  </section>
+
+  <!-- 5. 오답 -->
+  <section class="screen" id="s-bad">
+    <svg class="bg" id="bgBad" viewBox="0 0 960 640"></svg>
+    <div class="big-word hand" style="left:380px;top:300px;color:var(--red);font-size:120px;transform:rotate(-12deg)">오답</div>
+    <div class="info" id="badInfo"></div>
+    <div class="count3 hand" id="count3">다음 3</div>
+  </section>
+
+  <!-- 6. 결과 -->
+  <section class="screen" id="s-res">
+    <svg class="bg" id="bgRes" viewBox="0 0 960 640"></svg>
+    <div class="res-title hand" id="resTitle"></div>
+    <div class="res-sub" id="resSub"></div>
+    <button class="again hand" onclick="restart()">다시하기</button>
+  </section>
+</div>
+</div>
+<div id="rotHint">📱 휴대폰을 가로로 돌리면 더 크게 보여요 <button onclick="this.parentNode.dataset.off=1;this.parentNode.style.display='none'">✕</button></div>
+</div>
+
+<script>
+/* =========================================================
+   문제 (학생 기획서) — 정답이 쓰인 선택지 1개 + 오답 2개
+   ========================================================= */
+const R = n=>`√<span style="border-top:3px solid currentColor;padding:0 1px">${n}</span>`;
+const PROBLEMS = [
+  {lv:"하", q:`${R(49)} 의 값은?`,                     a:"7",            w:["−7","±7"]},
+  {lv:"하", q:`제곱근 100을 구하면?`,                    a:"10",           w:["±10","50"]},
+  {lv:"하", q:`81의 음의 제곱근은?`,                     a:"−9",           w:["9","±9"]},
+  {lv:"중", q:`${R(48)} 을 a${R("b")} 의 꼴로 나타내면?`, a:`4${R(3)}`,     w:[`2${R(12)}`,`16${R(3)}`]},
+  {lv:"중", q:`3${R(2)} × ${R(6)} 은?`,                  a:`6${R(3)}`,     w:[`3${R(12)}`,"18"]},
+  {lv:"중", q:`${R(12)} + ${R(27)} − ${R(3)} 은?`,       a:`4${R(3)}`,     w:[`6${R(3)}`,`${R(36)}`]},
+  {lv:"상", q:`${R("24x")} 가 자연수가 되도록 하는 가장 작은 자연수 x의 값은?`, a:"6", w:["24","2"]},
+  {lv:"상", q:`${R(5)} 의 정수 부분을 a, 소수 부분을 b라고 할 때, a − b의 값은?`, a:`4 − ${R(5)}`, w:[`${R(5)}`,`${R(5)} − 4`]},
+  {lv:"보너스", q:`1 + 1 은?`, a:"2", w:["11"], extra:"귀요미"},   // 학생이 넣은 재미 문제: 2와 '귀요미' 모두 정답
+];
+const LIMIT = 60, MAX_LIFE = 2;
+
+/* =========================================================
+   그림 (직접 그린 티라노·숲)
+   ========================================================= */
+const $ = id=>document.getElementById(id);
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function trex(mouth=1, rider=true, angry=false){
+  // 왼쪽을 보는 티라노 (viewBox 470×330), mouth: 0 닫힘 ~ 1 크게 벌림
+  const jaw = 18 + mouth*40;
+  const skin = "#7d6a3c", dark = "#5a4a28", belly = "#c9b27a";
+  let s = `<g stroke="#2a2010" stroke-width="4" stroke-linejoin="round">
+    <path d="M300 150 Q420 120 465 105 Q430 150 330 205 Z" fill="${skin}"/>
+    <path d="M330 250 L350 300 L330 312 L392 314 L380 300 L360 245 Z" fill="${dark}"/>
+    <ellipse cx="250" cy="175" rx="110" ry="70" fill="${skin}"/>
+    <path d="M190 210 Q240 245 300 215" fill="none" stroke="${belly}" stroke-width="16"/>
+    <ellipse cx="270" cy="220" rx="44" ry="56" fill="${skin}"/>
+    <path d="M270 260 L250 304 L222 312 L290 314 L286 300 L292 262 Z" fill="${skin}"/>
+    <path d="M150 150 Q150 105 175 90 L215 110 Q215 150 200 175 Z" fill="${skin}"/>
+    <path d="M170 196 l-22 18 M150 214 l-8 -4 M150 214 l-4 8" fill="none" stroke-width="5"/>
+    <path d="M40 ${70} L150 55 Q190 58 198 88 Q196 112 150 112 L52 112 Q30 100 40 70 Z" fill="${skin}"/>
+    <path d="M58 ${112+4} L160 ${112+4} Q168 ${112+jaw} 150 ${112+jaw+12} L70 ${112+jaw+6} Q50 ${112+jaw} 58 ${116} Z" fill="${skin}"/>
+    <path d="M60 112 Q100 ${112+jaw*0.6} 150 116" fill="#8a1f1f" stroke="none"/>
+  </g>
+  <g fill="#fff" stroke="#2a2010" stroke-width="1.5">${[60,78,96,114,132].map(x=>`<path d="M${x} 111 l6 12 l6 -12 z"/>`).join("")}
+    ${[66,84,102,120,138].map(x=>`<path d="M${x} ${112+jaw+2} l6 -11 l6 11 z"/>`).join("")}</g>
+  <circle cx="150" cy="78" r="9" fill="${angry?"#ffd34d":"#fff"}" stroke="#2a2010" stroke-width="3"/><circle cx="148" cy="78" r="4" fill="#2a2010"/>
+  <path d="M136 64 L166 70" stroke="#2a2010" stroke-width="5" stroke-linecap="round"/>
+  <g fill="${dark}" opacity=".55"><path d="M230 120 l14 -20 l10 22z"/><path d="M262 116 l14 -20 l10 22z"/><path d="M294 122 l14 -18 l8 22z"/><path d="M200 128 l12 -18 l10 20z"/></g>`;
+  if (rider) s += `<g stroke="#1f2a1a" stroke-width="4" stroke-linecap="round" fill="none">
+    <circle cx="190" cy="40" r="15" fill="#fff"/><path d="M178 34 q12 -18 26 0" fill="#3a2a1a" stroke-width="3"/>
+    <circle cx="185" cy="40" r="2" fill="#1f2a1a"/><circle cx="196" cy="40" r="2" fill="#1f2a1a"/><path d="M184 47 q6 4 12 0" stroke-width="2.5"/>
+    <line x1="190" y1="55" x2="190" y2="82"/><line x1="190" y1="64" x2="168" y2="54"/><line x1="190" y1="64" x2="210" y2="74"/>
+    <line x1="190" y1="82" x2="176" y2="96"/><line x1="190" y1="82" x2="206" y2="96"/></g>`;
+  return s;
+}
+function runner(frame=0, happy=false){
+  const legs = frame ? `<line x1="45" y1="70" x2="25" y2="100"/><line x1="45" y1="70" x2="66" y2="96"/>` : `<line x1="45" y1="70" x2="34" y2="104"/><line x1="45" y1="70" x2="58" y2="104"/>`;
+  return `<g stroke="#1f2a1a" stroke-width="5" stroke-linecap="round" fill="none">
+    <circle cx="45" cy="20" r="15" fill="#fff"/><line x1="45" y1="35" x2="45" y2="70"/>
+    <line x1="45" y1="46" x2="20" y2="34"/><line x1="45" y1="46" x2="72" y2="56"/>${legs}</g>
+    ${happy ? `<path d="M38 24 q7 7 14 0" stroke="#1f2a1a" stroke-width="3" fill="none"/>` : `<ellipse cx="45" cy="26" rx="4" ry="5" fill="#1f2a1a"/>`}
+    <circle cx="39" cy="16" r="2" fill="#1f2a1a"/><circle cx="51" cy="16" r="2" fill="#1f2a1a"/>`;
+}
+function jungle(offset=0, mood="day"){
+  const sky = mood==="night" ? ["#1d2733","#2f3a3a"] : ["#cfe8c4","#9fcf8f"];
+  let s = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+    <rect width="960" height="640" fill="url(#sk)"/>`;
+  // 빛줄기
+  if (mood!=="night") s += `<g fill="#fff" opacity=".25"><polygon points="560,0 640,0 420,640 300,640"/><polygon points="700,0 740,0 600,640 540,640"/></g>`;
+  // 먼 숲 / 화산
+  s += `<path d="M620 300 L720 170 L760 160 L860 300 Z" fill="#7d8a7a" opacity=".6"/><path d="M720 170 q20 -40 40 -10" stroke="#aaa" stroke-width="10" fill="none" opacity=".5"/>`;
+  s += `<g fill="#5a8f56" opacity=".7">${Array.from({length:14},(_,i)=>{const x=((i*90-offset*0.3)%1080+1080)%1080-60; return `<ellipse cx="${x}" cy="300" rx="70" ry="60"/>`;}).join("")}</g>`;
+  // 땅
+  s += `<rect y="330" width="960" height="310" fill="#5f8f3a"/><rect y="330" width="960" height="18" fill="#4f7a30"/>`;
+  // 고사리와 나무 (앞쪽, 스크롤)
+  s += Array.from({length:8},(_,i)=>{const x=((i*150-offset)%1200+1200)%1200-120;
+    return `<g transform="translate(${x},360)"><rect x="-8" y="-150" width="16" height="160" fill="#6b4a2a"/>
+      <g fill="#2f6b3a"><ellipse cx="-40" cy="-150" rx="50" ry="16" transform="rotate(-20 -40 -150)"/><ellipse cx="40" cy="-150" rx="50" ry="16" transform="rotate(20 40 -150)"/><ellipse cx="0" cy="-170" rx="16" ry="44"/></g></g>`;}).join("");
+  s += `<g fill="#3f7a35">${Array.from({length:30},(_,i)=>{const x=((i*37-offset*1.4)%1000+1000)%1000-20; return `<path d="M${x} 640 q-6 -50 -24 -70 M${x} 640 q4 -60 20 -80" stroke="#3f7a35" stroke-width="6" fill="none"/>`;}).join("")}</g>`;
+  return s;
+}
+function savannaSunset(){
+  return `<defs><linearGradient id="ss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b089"/><stop offset=".45" stop-color="#ffd3a0"/><stop offset=".52" stop-color="#f0a060"/><stop offset="1" stop-color="#c98a40"/></linearGradient></defs>
+    <rect width="960" height="640" fill="url(#ss)"/>
+    <circle cx="560" cy="300" r="46" fill="#ff7a5a" opacity=".9"/>
+    <rect y="300" width="960" height="12" fill="#8a6a40" opacity=".5"/>
+    <g fill="#5a4a2a" opacity=".7">${[80,200,330,690,820].map((x,i)=>`<path d="M${x} 318 q30 -30 60 0 z"/><rect x="${x+28}" y="300" width="4" height="20"/>`).join("")}</g>
+    <g stroke="#b8833a" stroke-width="3" opacity=".6">${Array.from({length:60},(_,i)=>`<line x1="${(i*53)%960}" y1="${380+(i*29)%250}" x2="${(i*53)%960+6}" y2="${366+(i*29)%250}"/>`).join("")}</g>`;
+}
+
+/* =========================================================
+   소리
+   ========================================================= */
+let AC=null;
+function tone(f,t,d,type="square",v=.06){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended")AC.resume();
+  const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(v,AC.currentTime+t); g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+t+d);
+  o.connect(g); g.connect(AC.destination); o.start(AC.currentTime+t); o.stop(AC.currentTime+t+d+.05);}catch(e){} }
+function roar(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const n=AC.sampleRate*.9,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++){ const k=i/n; d[i]=(Math.random()*2-1)*Math.sin(k*Math.PI)*.8; }
+  const s=AC.createBufferSource(); s.buffer=b; const f=AC.createBiquadFilter(); f.type="lowpass"; f.frequency.value=420; const g=AC.createGain(); g.gain.value=.9;
+  s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); }catch(e){} }
+
+/* =========================================================
+   진행
+   ========================================================= */
+let hero="주인공", qi=0, life=MAX_LIFE, right=0, wrong=0, timerId=null, qStart=0, scrollX=0, runRaf=0, storyTimers=[], badTimer=null;
+
+$("startRex").innerHTML = trex(1, true);
+$("bgName").innerHTML = jungle(0);
+
+function toName(){ $("nameIn").value = ""; show("s-name"); setTimeout(()=>$("nameIn").focus(), 50); }
+function startStory(){
+  hero = ($("nameIn").value.trim() || "주인공").slice(0,8);
+  const lines = [
+    [`${hero}, 타임머신을 타고 출발!`, "machine"],
+    ["쿠구궁... 도착한 곳은 공룡시대!", "jungle"],
+    ["신나게 놀고 있는데... 쿵! 쿵!", "jungle"],
+    ["티라노 조련사의 티라노사우르스다! 도망쳐!", "rex"],
+  ];
+  storyTimers.forEach(clearTimeout); storyTimers = [];
+  show("s-story");
+  lines.forEach(([txt, scene], i)=> storyTimers.push(setTimeout(()=>{
+    $("caption").textContent = txt;
+    let s = jungle(i*60);
+    if (scene==="machine") s = `<rect width="960" height="640" fill="#1b1f3a"/>${Array.from({length:40},(_,k)=>`<circle cx="${(k*97)%960}" cy="${(k*53)%640}" r="${1+k%3}" fill="#fff" opacity=".7"/>`).join("")}
+      <g transform="translate(420,220)"><rect x="0" y="0" width="140" height="180" rx="20" fill="#9aa3b0" stroke="#fff" stroke-width="6"/><rect x="25" y="25" width="90" height="90" rx="45" fill="#8fd3ff" stroke="#fff" stroke-width="5"/>
+      <g transform="translate(25,20) scale(1)">${runner(0,true)}</g><circle cx="70" cy="150" r="12" fill="#ffd34d"/></g>
+      <g stroke="#ffd34d" stroke-width="5" opacity=".8">${Array.from({length:10},(_,k)=>`<line x1="${490+Math.cos(k)*170}" y1="${310+Math.sin(k)*170}" x2="${490+Math.cos(k)*230}" y2="${310+Math.sin(k)*230}"/>`).join("")}</g>`;
+    if (scene==="jungle") s += `<g transform="translate(420,420)">${runner(i%2,true)}</g>`;
+    if (scene==="rex") s += `<g transform="translate(330,140) scale(1.2)">${trex(1,true,true)}</g><g transform="translate(60,430)">${runner(1)}</g>`;
+    $("bgStory").innerHTML = s;
+    if (scene==="rex") roar(); else tone(500+i*120,0,.12,"triangle",.07);
+  }, i*1700)));
+  storyTimers.push(setTimeout(beginQuiz, lines.length*1700 + 300));
+}
+function beginQuiz(){
+  storyTimers.forEach(clearTimeout); storyTimers = [];
+  qi=0; life=MAX_LIFE; right=0; wrong=0; scrollX=0;
+  loadQ();
+}
+function hud(){
+  $("lives").textContent = "목숨 " + "❤️".repeat(life) + "🖤".repeat(MAX_LIFE-life);
+  $("qNo").textContent = `문제 ${qi+1} / ${PROBLEMS.length}`;
+  $("escape").style.width = (qi/PROBLEMS.length*100)+"%";
+}
+/* 3. 문제 화면 */
+function loadQ(){
+  const p = PROBLEMS[qi];
+  hud();
+  $("qText").innerHTML = (p.lv==="보너스" ? "🎁 마지막 보너스! " : "") + p.q;
+  const opts = shuffle([{html:p.a, ok:true}, ...(p.extra ? [{html:p.extra, ok:true, fun:true}] : []), ...p.w.map(w=>({html:w, ok:false}))]).slice(0,3);
+  $("choices").innerHTML = opts.map((o,i)=>`<button class="choice" data-i="${i}"><span class="n hand">${i+1}</span><span class="v">${o.html}</span></button>`).join("");
+  document.querySelectorAll(".choice").forEach((b,i)=>b.onclick=()=>answer(opts[i]));
+  $("qRex").innerHTML = trex(.7, true);
+  $("qRex").style.left = (120 - right*6 + wrong*40) + "px";
+  show("s-q");
+  qStart = Date.now();
+  clearInterval(timerId); timerId = setInterval(tick, 200); tick();
+  cancelAnimationFrame(runRaf); runLoop();
+}
+let frame=0, lastFlip=0;
+function runLoop(t=0){
+  if (!$("s-q").classList.contains("on")) return;
+  scrollX += 3;
+  $("bgQ").innerHTML = jungle(scrollX);
+  if (t - lastFlip > 160){ frame ^= 1; lastFlip = t; $("runner").innerHTML = runner(frame); }
+  runRaf = requestAnimationFrame(runLoop);
+}
+function tick(){
+  const left = Math.max(0, LIMIT - (Date.now()-qStart)/1000);
+  const sec = Math.ceil(left);
+  $("timer").innerHTML = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}<small>시간 제한</small>`;
+  if (left <= 0) answer(null);
+}
+function answer(o){
+  clearInterval(timerId); cancelAnimationFrame(runRaf);
+  if (o && o.ok){
+    right++;
+    $("bgOk").innerHTML = jungle(scrollX) + `<g transform="translate(250,40) scale(1.5)">${trex(1,true)}</g><g transform="translate(40,420) scale(1.4)">${runner(1,true)}</g>`;
+    $("okInfo").textContent = o.fun ? "귀요미 인정! 😆 (1 + 1 = 2 도 정답)" : `${hero}이(가) 더 빨리 도망쳤다! 🏃💨`;
+    $("okNext").textContent = qi === PROBLEMS.length-1 ? "결과 보기" : "다음";
+    tone(660,0,.12); tone(880,.1,.18);
+    show("s-ok");
+  } else {
+    wrong++; life--;
+    roar();
+    const p = PROBLEMS[qi];
+    $("bgBad").innerHTML = `<rect width="960" height="640" fill="#121212"/><rect x="120" width="720" height="640" fill="#2a2620"/>
+      <g transform="translate(70,40) scale(1.85)">${trex(1,true,true)}</g>`;
+    $("badInfo").innerHTML = (o ? "티라노에게 공격당했다! " : "시간 초과! 공격당했다! ") + `목숨 ${life}개 남음 · 정답: ${p.a}`;
+    show("s-bad");
+    let n = 3; $("count3").textContent = `다음 ${n}`;
+    clearInterval(badTimer);
+    badTimer = setInterval(()=>{ n--; $("count3").textContent = `다음 ${n}`; if (n<=0){ clearInterval(badTimer); nextQ(); } }, 1000);
+  }
+}
+function nextQ(){
+  clearInterval(badTimer);
+  if (life <= 0){ finish(false); return; }
+  qi++;
+  if (qi >= PROBLEMS.length){ finish(true); return; }
+  loadQ();
+}
+/* 6. 결과 */
+function finish(win){
+  $("bgRes").innerHTML = savannaSunset() + (win
+    ? `<g transform="translate(640,380) scale(1.6)">${runner(0,true)}</g><g transform="translate(-60,330) scale(.7)" opacity=".55">${trex(0,true)}</g>`
+    : `<g transform="translate(260,200) scale(1.5)">${trex(0,false)}</g><text x="300" y="190" font-size="40">😋</text>`);
+  $("resTitle").textContent = win ? `${hero} 생존 성공!` : `${hero}, 티라노에게 먹혔다...`;
+  $("resSub").textContent = win ? `티라노가 포기하고 돌아갔어요. 맞힌 문제 ${right}개 · 틀린 문제 ${wrong}개`
+                                : `2번 공격당했어요. 맞힌 문제 ${right}개 · ${qi+1}번 문제에서 끝`;
+  show("s-res");
+  if (win) [523,659,784,1046].forEach((f,i)=>tone(f,i*.14,.25)); else roar();
+}
+function restart(){ show("s-start"); }
+
+/* ---- 접속 기기 화면에 자동 맞춤 ---- */
+(function(){
+  const fit = $("fit"), vp = $("vp"), hint = $("rotHint");
+  const VW = ()=>vp.clientWidth || innerWidth, VH = ()=>vp.clientHeight || innerHeight;
+  function fitGame(){
+    if (hint && !hint.dataset.off) hint.style.display = (VW() < 700 && VH() > VW()) ? "flex" : "none";
+    const s = Math.min((VW()-16)/fit.offsetWidth, (VH()-16)/fit.offsetHeight, 2);
+    fit.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  addEventListener("resize", fitGame); addEventListener("orientationchange", ()=>setTimeout(fitGame,200));
+  if (window.ResizeObserver) new ResizeObserver(fitGame).observe(fit);
+  fitGame();
+})();
+</script>
+</body>
+</html>
